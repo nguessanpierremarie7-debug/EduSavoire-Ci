@@ -1,3 +1,7 @@
+window.onerror = function(msg, src, line) {
+    alert("Erreur détectée ligne " + line + " : " + msg);
+};
+
 /* === CONNEXION DIRECTE SUPABASE + VALIDATION SANS POPUP BLOQUANTE === */
 const SB_URL = "https://supabase.co";
 const SB_KEY = "sb_publishable_XdNGoHp9UjiRDWlPEGAIpQ_i__IM8H-";
