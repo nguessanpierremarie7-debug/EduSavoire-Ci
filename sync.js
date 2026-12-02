@@ -17,17 +17,21 @@ async function envoyerCodeEmail(email) {
 }
 
 async function verifierCodeEmail(email, code) {
-    const res = await fetch(`${SB_URL}/auth/v1/verify`, {
-        method: "POST",
-        headers: { "apikey": SB_KEY, "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email, token: code.trim(), type: "email" })
-    });
-    if (!res.ok) {
+    const types = ["email", "signup", "magiclink"];
+    let dernierErr = "Code invalide ou expiré";
+    for (const t of types) {
+        const res = await fetch(`${SB_URL}/auth/v1/verify`, {
+            method: "POST",
+            headers: { "apikey": SB_KEY, "Content-Type": "application/json" },
+            body: JSON.stringify({ email: email, token: code.trim(), type: t })
+        });
+        if (res.ok) return await res.json();
         const err = await res.json();
-        throw new Error(err.msg || "Code invalide ou expiré");
+        dernierErr = err.msg || dernierErr;
     }
-    return await res.json();
+    throw new Error(dernierErr);
 }
+
 
 // 2. Sauvegarde réelle dans la table utilisateurs Supabase
 async function sauvegarderUtilisateurDB(donnees) {
