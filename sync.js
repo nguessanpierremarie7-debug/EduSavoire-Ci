@@ -1,42 +1,64 @@
-/* === CONNEXION DIRECTE & RAPIDE SUPABASE (EDUSAVOIR CI) === */
+/* === CONNEXION DIRECTE SUPABASE + VALIDATION SANS POPUP BLOQUANTE === */
 const SB_URL = "https://supabase.co";
 const SB_KEY = "sb_publishable_XdNGoHp9UjiRDWlPEGAIpQ_i__IM8H-";
-const SITE_URL = "https://github.io";
 
 async function envoyerVersSupabase(table, donnees) {
-    const res = await fetch(`${SB_URL}/rest/v1/${table}?on_conflict=telephone`, {
-        method: "POST",
-        headers: {
-            "apikey": SB_KEY,
-            "Authorization": `Bearer ${SB_KEY}`,
-            "Content-Type": "application/json",
-            "Prefer": "resolution=merge-duplicates"
-        },
-        body: JSON.stringify(donnees)
-    });
-    if (!res.ok) {
-        const err = await res.text();
-        alert("⚠️ Info Supabase : " + err);
+    try {
+        const res = await fetch(`${SB_URL}/rest/v1/${table}?on_conflict=telephone`, {
+            method: "POST",
+            headers: {
+                "apikey": SB_KEY,
+                "Authorization": `Bearer ${SB_KEY}`,
+                "Content-Type": "application/json",
+                "Prefer": "resolution=merge-duplicates"
+            },
+            body: JSON.stringify(donnees)
+        });
+        if (!res.ok) {
+            const err = await res.text();
+            alert("⚠️ Info Supabase : " + err);
+            return false;
+        }
+        return true;
+    } catch (e) {
+        alert("⚠️ Réseau : " + e.message);
+        return false;
     }
 }
 
-// 1. Sauvegarde Élève
-const saveEleveOrig = validerEtapeEleve;
+// 1. Validation Élève fluide (sans prompt bloqué sur iPhone) + Enregistrement Supabase
 validerEtapeEleve = async function(etape) {
-    if (etape === 3) {
+    if (etape === 1) {
+        eleveDraft.nom = document.getElementById("elNom").value.trim();
+        eleveDraft.prenom = document.getElementById("elPrenom").value.trim();
+        if (!eleveDraft.nom || !eleveDraft.prenom) return alert("Remplissez votre nom et prénom.");
+        afficherEtapeEleve(2);
+    } else if (etape === 2) {
+        eleveDraft.classe = document.getElementById("elClasseSelect").value;
+        eleveDraft.ville = document.getElementById("elVille").value;
+        afficherEtapeEleve(3);
+    } else {
         const tel = document.getElementById("elTel").value.trim();
-        if (tel && eleveDraft.nom && eleveDraft.prenom) {
-            await envoyerVersSupabase("utilisateurs", {
-                role: "eleve", nom: eleveDraft.nom, prenom: eleveDraft.prenom,
-                ville: eleveDraft.ville || "Abidjan", telephone: tel,
-                classe_filiere: eleveDraft.classe, solde: soldeEleve, statut: "actif"
-            });
-        }
+        if (!tel || tel.replace(/\s/g, "").length < 8) return alert("Entrez un numéro valide (ex: 07 00 00 00 00).");
+
+        const btn = document.querySelector("#formInscription button");
+        if (btn) { btn.innerText = "Validation et connexion..."; btn.disabled = true; }
+
+        await envoyerVersSupabase("utilisateurs", {
+            role: "eleve", nom: eleveDraft.nom, prenom: eleveDraft.prenom,
+            ville: eleveDraft.ville || "Abidjan", telephone: tel,
+            classe_filiere: eleveDraft.classe, solde: soldeEleve, statut: "actif"
+        });
+
+        const nomPublic = `${eleveDraft.prenom} ${eleveDraft.nom.charAt(0).toUpperCase()}.`;
+        infoEleveCourant = { nom: nomPublic, tel, classe: eleveDraft.classe };
+        document.getElementById("topActions").innerHTML = `<div onclick="ouvrirProfilEleve()" style="display:flex;align-items:center;gap:8px;cursor:pointer;padding:4px 8px;border-radius:8px;background:#f1f5f9;">${renduAvatar(nomPublic, photoUserUpload, "sm")}<strong>${nomPublic} (${eleveDraft.classe})</strong></div> <span style="font-weight:700;color:#4f46e5;font-size:13px;">Solde : <span id="topSoldeEleve">${soldeEleve}</span> F</span> <button class="btn btn-primary" onclick="ouvrirModal('modalDepotEleve')">+ Dépôt</button>`;
+        chargerPlateformeOfficielle();
+        allerEcran("ecranOfficiel");
     }
-    saveEleveOrig(etape);
 };
 
-// 2. Sauvegarde Professeur / Formateur
+// 2. Sauvegarde Professeur / Formateur + Enregistrement Supabase
 const saveProfOrig = validerEtapeProf;
 validerEtapeProf = async function(etape) {
     if (etape === 4) {
