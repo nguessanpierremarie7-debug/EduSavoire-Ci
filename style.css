@@ -195,44 +195,50 @@ header {
 }
 
 
-/* === ADAPTATION MOBILE IPHONE / ANDROID (SANS CHANGER LE PC) === */
+/* === DESIGN MOBILE COMPACT FAÇON STREAMING / STRIPCHAT (IPHONE & ANDROID) === */
 @media (max-width: 768px) {
-    body { font-size: 15px !important; overflow-x: hidden !important; }
-    .container, .hero-container, .studio-layout, .grid-2, .grid-3, .grid-4, .cards-grid, #zoneLives, #zoneProfs {
-        display: flex !important;
-        flex-direction: column !important;
-        width: 100% !important;
-        max-width: 100% !important;
-        gap: 14px !important;
-        padding-left: 12px !important;
-        padding-right: 12px !important;
-        box-sizing: border-box !important;
-    }
-    h1 { font-size: 24px !important; line-height: 1.25 !important; }
-    h2 { font-size: 20px !important; }
-    h3 { font-size: 17px !important; }
-    .card, .hero-card, .sidebar, .studio-sidebar {
-        width: 100% !important;
-        max-width: 100% !important;
-        padding: 14px !important;
-        margin: 0 !important;
-    }
+    html, body { font-size: 13px !important; overflow-x: hidden !important; width: 100% !important; }
     .topbar, header, nav {
-        flex-wrap: wrap !important;
+        display: flex !important; flex-wrap: wrap !important; align-items: center !important;
+        justify-content: space-between !important; padding: 8px 10px !important; gap: 6px !important;
+    }
+    .container, .hero-container, .studio-layout {
+        display: flex !important; flex-direction: column !important;
+        width: 100% !important; max-width: 100% !important;
+        padding: 8px 10px !important; gap: 10px !important; box-sizing: border-box !important;
+    }
+    /* Grille 2 colonnes compacte pour Lives et Professeurs (façon Stripchat) */
+    #zoneLives, #zoneProfs, .cards-grid, .grid-2, .grid-3, .grid-4 {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
         gap: 8px !important;
-        padding: 10px !important;
+        width: 100% !important;
+        padding: 4px 0 !important;
+    }
+    #zoneLives .card, #zoneProfs .card, .cards-grid .card {
+        padding: 8px !important; border-radius: 10px !important;
+        display: flex !important; flex-direction: column !important; justify-content: space-between !important;
+        font-size: 12px !important; margin: 0 !important;
+    }
+    #zoneLives h3, #zoneProfs h3, .cards-grid h3 {
+        font-size: 13px !important; line-height: 1.2 !important; margin: 4px 0 !important;
+    }
+    h1 { font-size: 20px !important; line-height: 1.2 !important; margin-bottom: 6px !important; }
+    h2 { font-size: 16px !important; line-height: 1.25 !important; margin-bottom: 6px !important; }
+    h3 { font-size: 14px !important; }
+    p { font-size: 12.5px !important; line-height: 1.35 !important; }
+    .card, .hero-card, .sidebar, .studio-sidebar {
+        padding: 10px !important; border-radius: 10px !important; width: 100% !important; box-sizing: border-box !important;
     }
     .btn, button {
-        width: 100% !important;
-        min-height: 44px !important;
-        font-size: 15px !important;
+        padding: 8px 10px !important; font-size: 12.5px !important;
+        min-height: 36px !important; border-radius: 8px !important;
     }
-    .nav-tab { width: auto !important; flex: 1 !important; font-size: 13px !important; padding: 10px 6px !important; }
+    input, select, textarea {
+        font-size: 14px !important; padding: 8px 10px !important; margin-bottom: 8px !important;
+    }
     .modal-content, .modal-box {
-        width: 94% !important;
-        max-width: 94% !important;
-        padding: 16px !important;
-        max-height: 88vh !important;
-        overflow-y: auto !important;
+        width: 92% !important; max-width: 92% !important; padding: 14px !important;
+        border-radius: 12px !important; max-height: 85vh !important; overflow-y: auto !important;
     }
 }

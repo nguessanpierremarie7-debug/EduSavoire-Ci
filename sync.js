@@ -1,94 +1,156 @@
-window.onerror = function(msg, src, line) {
-    alert("Erreur détectée ligne " + line + " : " + msg);
-};
-
-/* === CONNEXION DIRECTE SUPABASE + VALIDATION SANS POPUP BLOQUANTE === */
+/* === EDUSAVOIR CI : AUTH EMAIL OTP + SUPABASE + RETRAIT CODE + DEPOT WAVE === */
 const SB_URL = "https://supabase.co";
 const SB_KEY = "sb_publishable_XdNGoHp9UjiRDWlPEGAIpQ_i__IM8H-";
 
-async function envoyerVersSupabase(table, donnees) {
-    try {
-        const res = await fetch(`${SB_URL}/rest/v1/${table}?on_conflict=telephone`, {
-            method: "POST",
-            headers: {
-                "apikey": SB_KEY,
-                "Authorization": `Bearer ${SB_KEY}`,
-                "Content-Type": "application/json",
-                "Prefer": "resolution=merge-duplicates"
-            },
-            body: JSON.stringify(donnees)
-        });
-        if (!res.ok) {
-            const err = await res.text();
-            alert("⚠️ Info Supabase : " + err);
-            return false;
-        }
-        return true;
-    } catch (e) {
-        alert("⚠️ Réseau : " + e.message);
-        return false;
+// 1. Envoi réel de code par Email (100% gratuit via Supabase Auth)
+async function envoyerCodeEmail(email) {
+    const res = await fetch(`${SB_URL}/auth/v1/otp`, {
+        method: "POST",
+        headers: { "apikey": SB_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email, create_user: true })
+    });
+    if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.msg || err.error_description || "Erreur d'envoi du code email");
     }
 }
 
-// 1. Validation Élève fluide (sans prompt bloqué sur iPhone) + Enregistrement Supabase
-validerEtapeEleve = async function(etape) {
-    if (etape === 1) {
-        eleveDraft.nom = document.getElementById("elNom").value.trim();
-        eleveDraft.prenom = document.getElementById("elPrenom").value.trim();
-        if (!eleveDraft.nom || !eleveDraft.prenom) return alert("Remplissez votre nom et prénom.");
-        afficherEtapeEleve(2);
-    } else if (etape === 2) {
-        eleveDraft.classe = document.getElementById("elClasseSelect").value;
-        eleveDraft.ville = document.getElementById("elVille").value;
-        afficherEtapeEleve(3);
-    } else {
-        const tel = document.getElementById("elTel").value.trim();
-        if (!tel || tel.replace(/\s/g, "").length < 8) return alert("Entrez un numéro valide (ex: 07 00 00 00 00).");
+async function verifierCodeEmail(email, code) {
+    const res = await fetch(`${SB_URL}/auth/v1/verify`, {
+        method: "POST",
+        headers: { "apikey": SB_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email, token: code.trim(), type: "email" })
+    });
+    if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.msg || "Code invalide ou expiré");
+    }
+    return await res.json();
+}
 
-        const btn = document.querySelector("#formInscription button");
-        if (btn) { btn.innerText = "Validation et connexion..."; btn.disabled = true; }
+// 2. Sauvegarde réelle dans la table utilisateurs Supabase
+async function sauvegarderUtilisateurDB(donnees) {
+    const res = await fetch(`${SB_URL}/rest/v1/utilisateurs?on_conflict=telephone`, {
+        method: "POST",
+        headers: {
+            "apikey": SB_KEY,
+            "Authorization": `Bearer ${SB_KEY}`,
+            "Content-Type": "application/json",
+            "Prefer": "resolution=merge-duplicates,return=representation"
+        },
+        body: JSON.stringify(donnees)
+    });
+    if (!res.ok) {
+        const txt = await res.text();
+        alert("⚠️ Erreur base de données : " + txt);
+        return false;
+    }
+    return true;
+}
 
-        await envoyerVersSupabase("utilisateurs", {
-            role: "eleve", nom: eleveDraft.nom, prenom: eleveDraft.prenom,
-            ville: eleveDraft.ville || "Abidjan", telephone: tel,
-            classe_filiere: eleveDraft.classe, solde: soldeEleve, statut: "actif"
-        });
-
-        const nomPublic = `${eleveDraft.prenom} ${eleveDraft.nom.charAt(0).toUpperCase()}.`;
-        infoEleveCourant = { nom: nomPublic, tel, classe: eleveDraft.classe };
-        document.getElementById("topActions").innerHTML = `<div onclick="ouvrirProfilEleve()" style="display:flex;align-items:center;gap:8px;cursor:pointer;padding:4px 8px;border-radius:8px;background:#f1f5f9;">${renduAvatar(nomPublic, photoUserUpload, "sm")}<strong>${nomPublic} (${eleveDraft.classe})</strong></div> <span style="font-weight:700;color:#4f46e5;font-size:13px;">Solde : <span id="topSoldeEleve">${soldeEleve}</span> F</span> <button class="btn btn-primary" onclick="ouvrirModal('modalDepotEleve')">+ Dépôt</button>`;
-        chargerPlateformeOfficielle();
-        allerEcran("ecranOfficiel");
+// 3. Remplacement de l'étape 3 Élève par : Email + Mot de passe + Code reçu par Email
+const oldAfficherEtapeEleve = afficherEtapeEleve;
+afficherEtapeEleve = function(etape) {
+    oldAfficherEtapeEleve(etape);
+    if (etape === 3) {
+        const box = document.getElementById("formInscription");
+        box.innerHTML = `
+            <h3>Étape 3/3 : Sécurité Email & Mot de passe</h3>
+            <p style="font-size:12px;color:#64748b;">Un code de vérification réel sera envoyé sur votre adresse Gmail/Email.</p>
+            <input type="email" id="elEmail" placeholder="Votre adresse Email (ex: nom@gmail.com)" required>
+            <input type="password" id="elPass" placeholder="Créer un mot de passe (6 caractères min)" required>
+            <div id="zoneOtpEleve" style="display:none;margin-top:8px;">
+                <input type="text" id="elOtpCode" placeholder="Entrez le code à 6 chiffres reçu par email" maxlength="6">
+            </div>
+            <button class="btn btn-primary" id="btnOtpEleve" onclick="lancerInscriptionEmailEleve()">Recevoir mon code par Email</button>
+        `;
     }
 };
 
-// 2. Sauvegarde Professeur / Formateur + Enregistrement Supabase
-const saveProfOrig = validerEtapeProf;
-validerEtapeProf = async function(etape) {
-    if (etape === 4) {
-        const scan = document.getElementById("pScanCNI").files;
-        if (scan && scan.length > 0 && profDraft.tel) {
-            await envoyerVersSupabase("utilisateurs", {
-                role: profDraft.type, nom: profDraft.nom, prenom: profDraft.prenom,
-                sexe: profDraft.sexe, age: profDraft.age, pays: profDraft.pays,
-                ville: profDraft.ville, telephone: profDraft.tel,
-                bio: profDraft.bio, cni_verifiee: true, statut: "actif"
+let otpEnvoyeEleve = false;
+async function lancerInscriptionEmailEleve() {
+    const email = document.getElementById("elEmail").value.trim().toLowerCase();
+    const pass = document.getElementById("elPass").value.trim();
+    const btn = document.getElementById("btnOtpEleve");
+
+    if (!email || !email.includes("@")) return alert("Entrez une adresse Email valide.");
+    if (pass.length < 6) return alert("Le mot de passe doit contenir au moins 6 caractères.");
+
+    try {
+        if (!otpEnvoyeEleve) {
+            btn.innerText = "Envoi du code dans votre boîte mail...";
+            btn.disabled = true;
+            await envoyerCodeEmail(email);
+            otpEnvoyeEleve = true;
+            document.getElementById("zoneOtpEleve").style.display = "block";
+            btn.innerText = "Valider le code & Accéder aux cours";
+            btn.disabled = false;
+            alert("📩 Code envoyé à " + email + " ! Vérifiez votre boîte de réception (et vos spams).");
+        } else {
+            const code = document.getElementById("elOtpCode").value.trim();
+            if (code.length < 6) return alert("Saisissez le code à 6 chiffres reçu par email.");
+            btn.innerText = "Vérification en cours...";
+            btn.disabled = true;
+            await verifierCodeEmail(email, code);
+
+            await sauvegarderUtilisateurDB({
+                role: "eleve", nom: eleveDraft.nom, prenom: eleveDraft.prenom,
+                ville: eleveDraft.ville || "Abidjan", telephone: email,
+                classe_filiere: eleveDraft.classe, solde: soldeEleve, statut: "actif"
             });
+
+            const nomPublic = `${eleveDraft.prenom} ${eleveDraft.nom.charAt(0).toUpperCase()}.`;
+            infoEleveCourant = { nom: nomPublic, tel: email, classe: eleveDraft.classe };
+            chargerPlateformeOfficielle();
+            allerEcran("ecranOfficiel");
         }
+    } catch (e) {
+        btn.disabled = false;
+        btn.innerText = otpEnvoyeEleve ? "Valider le code & Accéder aux cours" : "Recevoir mon code par Email";
+        alert("❌ " + e.message);
     }
-    saveProfOrig(etape);
+}
+
+// 4. Sécurité Retrait Mobile Money par Code Email (façon SBC)
+const oldConfirmerRetrait = confirmerRetrait;
+confirmerRetrait = async function() {
+    const email = infoEleveCourant?.tel?.includes("@") ? infoEleveCourant.tel : prompt("Entrez votre Email de compte pour recevoir le code de retrait :");
+    if (!email || !email.includes("@")) return alert("Email requis pour sécuriser le retrait.");
+    try {
+        await envoyerCodeEmail(email);
+        const code = prompt("📩 Code de sécurité envoyé à " + email + ".\nEntrez le code à 6 chiffres pour valider le retrait :");
+        if (!code) return;
+        await verifierCodeEmail(email, code);
+        oldConfirmerRetrait();
+    } catch (e) {
+        alert("❌ Retrait annulé : " + e.message);
+    }
 };
 
-// 3. Reconnexion réelle par téléphone
+// 5. Dépôt Wave / Orange Money avec redirection automatique (façon 1xBet)
+const oldValiderDepotEleve = validerDepotEleve;
+validerDepotEleve = function() {
+    const op = document.getElementById("depotOp")?.value || "";
+    const montant = document.getElementById("depotMontant")?.value || "2000";
+    oldValiderDepotEleve();
+    if (op.toLowerCase().includes("wave")) {
+        alert("Redirection automatique vers l'application Wave Côte d'Ivoire pour valider " + montant + " FCFA...");
+        window.location.href = "https://wave.com" + montant;
+    } else if (op.toLowerCase().includes("orange")) {
+        alert("Composez #144*82# sur votre téléphone Orange Money pour confirmer " + montant + " FCFA.");
+    }
+};
+
+// 6. Connexion rapide par Email + Code
 connexionRapide = async function() {
-    const tel = document.getElementById("loginUser").value.trim();
-    if (!tel) return alert("Entrez votre numéro de téléphone.");
-    const res = await fetch(`${SB_URL}/rest/v1/utilisateurs?telephone=eq.${encodeURIComponent(tel)}&select=*`, {
+    const email = document.getElementById("loginUser").value.trim().toLowerCase();
+    if (!email || !email.includes("@")) return alert("Entrez votre adresse Email inscrite.");
+    const res = await fetch(`${SB_URL}/rest/v1/utilisateurs?telephone=eq.${encodeURIComponent(email)}&select=*`, {
         headers: { "apikey": SB_KEY, "Authorization": `Bearer ${SB_KEY}` }
     });
     const rows = await res.json();
     const u = rows && rows[0];
-    if (!u) return alert("Aucun compte trouvé avec ce numéro. Veuillez d'abord vous inscrire.");
+    if (!u) return alert("Aucun compte trouvé avec cet email. Veuillez d'abord vous inscrire.");
     if (u.statut === "banni") return alert("⛔ Ce compte est banni par la Direction Générale.");
     fermerModal("modalConnexion");
     nomUserCourant = `${u.prenom} ${u.nom.charAt(0)}.`;
