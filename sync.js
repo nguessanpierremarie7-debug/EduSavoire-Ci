@@ -1,6 +1,7 @@
+
 /* === EDUSAVOIR CI : AUTH EMAIL OTP + SUPABASE + RETRAIT CODE + DEPOT WAVE === */
 const SB_URL = "https://supabase.co";
-const SB_KEY = "sb_publishable_XdNGoHp9UjiRDWlPEGAIpQ_i__IM8H-";
+const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRjc2tvdHliZHFpcmlveHd5d3VsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5ODY4MjUsImV4cCI6MjExMTU2MjgyNX0.63Wp6Uvv5kB6khIOYJRattRT18Jy9WdQzjlByJ00DbA";
 
 // 1. Envoi réel de code par Email (100% gratuit via Supabase Auth)
 async function envoyerCodeEmail(email) {
