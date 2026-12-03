@@ -1,67 +1,89 @@
-/* === EDUSAVOIR CI - DESIGN PRESTIGE IOS (CALQUÉ SUR TES 6 MAQUETTES) === */
-@import url('https://googleapis.com');
+/* ==================================================
+   EDU SAVOIR CI — DESIGN SYSTEM CORRIGÉ & SÉCURISÉ
+   100% Compatible avec index.html, app.js et sync.js
+   ================================================== */
 
 :root {
-    --bg-page: radial-gradient(circle at top right, #e0e7ff 0%, #f5f3ff 48%, #ede9fe 100%);
-    --card-bg: rgba(255, 255, 255, 0.94);
-    --violet-primary: #4f46e5;
-    --violet-accent: #7c3aed;
-    --grad-violet: linear-gradient(135deg, #4f46e5 0%, #6d28d9 100%);
-    --grad-hero: linear-gradient(155deg, #1e1b4b 0%, #2e1065 55%, #4c1d95 100%);
-    --grad-live: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-    --text-dark: #1e1b4b;
-    --text-muted: #64748b;
-    --border-soft: rgba(99, 102, 241, 0.14);
-    --shadow-card: 0 10px 28px rgba(79, 70, 229, 0.08);
+    --primary: #4f46e5;
+    --primary-dark: #3730a3;
+    --primary-light: #eef2ff;
+    --secondary: #1e1b4b;
+    --accent: #facc15;
+    --success: #10b981;
+    --danger: #ef4444;
+    --background: #f4f3ff;
+    --surface: #ffffff;
+    --text: #1e1b4b;
+    --muted: #64748b;
+    --border: rgba(99, 102, 241, 0.14);
+    --radius-sm: 10px;
+    --radius-md: 14px;
+    --radius-lg: 20px;
+    --radius-xl: 26px;
+    --shadow: 0 8px 26px rgba(46, 35, 94, 0.07);
+    --shadow-hover: 0 14px 34px rgba(79, 70, 229, 0.14);
 }
 
-* {
-    box-sizing: border-box;
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-    -webkit-tap-highlight-color: transparent;
-}
-
-html, body {
-    margin: 0;
-    padding: 0;
-    background: var(--bg-page);
-    color: var(--text-dark);
+/* 1. RESET & BASE */
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { scroll-behavior: smooth; }
+body {
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(circle at top right, #e0e7ff 0%, #f5f3ff 48%, #ede9fe 100%);
+    color: var(--text);
+    font-size: 14.5px;
+    line-height: 1.5;
     min-height: 100vh;
     overflow-x: hidden;
+    padding-bottom: 85px;
+}
+img, video { max-width: 100%; display: block; border-radius: var(--radius-md); }
+a { color: var(--primary); text-decoration: none; }
+button, input, textarea, select { font: inherit; }
+button { cursor: pointer; border: none; transition: 0.2s ease; }
+
+/* 2. GESTION DES ÉCRANS (EMPÊCHE LES PAGES DE S'EMPILER) */
+.screen {
+    display: none;
+    width: min(1140px, 95%);
+    margin: 14px auto;
+}
+.screen.active {
+    display: block;
+    animation: fadeInScreen 0.2s ease;
+}
+@keyframes fadeInScreen {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
 }
 
-/* === HEADER STICKY (EDU SAVOIR [CI]) === */
-header {
+/* 3. EN-TÊTE (EDU SAVOIR [CI]) */
+header, .header, .topbar, .navbar {
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    padding: 12px 18px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 12px 16px;
-    background: rgba(255, 255, 255, 0.88);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border-bottom: 1px solid var(--border-soft);
+    gap: 12px;
+    border-bottom: 1px solid var(--border);
     position: sticky;
     top: 0;
     z-index: 100;
 }
-
 .logo {
+    color: var(--secondary);
+    font-size: 21px;
     font-weight: 900;
-    font-size: 20px;
-    letter-spacing: -0.4px;
-    color: var(--text-dark);
+    letter-spacing: -0.5px;
     display: flex;
     align-items: center;
     gap: 5px;
-    cursor: pointer;
 }
-
-.logo span:first-child {
-    color: var(--violet-primary);
-}
-
+.logo span:first-child { color: var(--primary); }
 .badge-ci {
-    background: #1e1b4b;
+    background: var(--secondary);
     color: #ffffff;
     font-size: 11px;
     font-weight: 800;
@@ -69,59 +91,36 @@ header {
     border-radius: 7px;
 }
 
-/* === GESTION DES ÉCRANS === */
-.screen {
-    display: none;
-    max-width: 1120px;
-    margin: 0 auto;
-    padding: 14px 14px 86px 14px;
-}
-
-.screen.active {
-    display: block;
-    animation: fadeInScreen 0.22s ease;
-}
-
-@keyframes fadeInScreen {
-    from { opacity: 0; transform: translateY(6px); }
-    to { opacity: 1; transform: translateY(0); }
-}
-
-/* === LAYOUT ACCUEIL & INSCRIPTION (MAQUETTE 3) === */
+/* 4. ACCUEIL & SPLIT LAYOUT (CARTE VIOLETTE + CARTE BLANCHE) */
 .split-layout {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 20px;
+    gap: 18px;
     align-items: stretch;
 }
-
 .split-visual {
-    background: var(--grad-hero);
+    background: linear-gradient(150deg, #1e1b4b 0%, #311068 55%, #4c1d95 100%);
     color: #ffffff;
-    border-radius: 26px;
     padding: 24px 20px;
+    border-radius: var(--radius-xl);
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     gap: 16px;
-    box-shadow: 0 20px 42px rgba(46, 16, 101, 0.25);
-    position: relative;
-    overflow: hidden;
+    box-shadow: 0 18px 38px rgba(46, 16, 101, 0.24);
 }
-
 .visual-card-demo {
     background: rgba(255, 255, 255, 0.1);
-    backdrop-filter: blur(12px);
+    backdrop-filter: blur(10px);
     border: 1px solid rgba(255, 255, 255, 0.18);
     border-radius: 18px;
-    padding: 16px;
+    padding: 15px;
 }
-
 .avatar-pro {
     width: 44px;
     height: 44px;
     border-radius: 50%;
-    background: var(--grad-violet);
+    background: linear-gradient(135deg, #4f46e5, #7c3aed);
     color: #ffffff;
     font-weight: 800;
     font-size: 18px;
@@ -129,26 +128,20 @@ header {
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    border: 2px solid rgba(255, 255, 255, 0.35);
 }
-
 .split-content {
-    background: var(--card-bg);
-    border-radius: 26px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
     padding: 24px 20px;
-    border: 1px solid var(--border-soft);
-    box-shadow: var(--shadow-card);
+    box-shadow: var(--shadow);
     display: flex;
     align-items: center;
     justify-content: center;
 }
+.split-inner { width: 100%; max-width: 420px; }
 
-.split-inner {
-    width: 100%;
-    max-width: 420px;
-}
-
-/* === BOUTONS CONNEXION SOCIALE & BOUTONS GÉNÉRAUX === */
+/* 5. BOUTONS SOCIAUX & BOUTONS D'ACTION */
 .auth-btn {
     width: 100%;
     display: flex;
@@ -160,227 +153,127 @@ header {
     border-radius: 14px;
     border: 1px solid #e2e8f0;
     background: #ffffff;
-    color: var(--text-dark);
+    color: var(--secondary);
     font-weight: 700;
     font-size: 14px;
-    cursor: pointer;
     box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
-
 .auth-btn:active { transform: scale(0.98); }
-
 .auth-btn.email-btn {
-    background: var(--grad-violet);
+    background: linear-gradient(135deg, #4f46e5, #6d28d9);
     color: #ffffff;
     border: none;
-    box-shadow: 0 10px 22px rgba(79, 70, 229, 0.3);
+    box-shadow: 0 10px 22px rgba(79, 70, 229, 0.28);
 }
 
-.btn {
+.btn, .primary-button {
+    border-radius: 13px;
+    padding: 11px 16px;
+    font-weight: 700;
+    font-size: 13.5px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    padding: 11px 16px;
-    border-radius: 13px;
-    font-weight: 700;
-    font-size: 13.5px;
-    cursor: pointer;
-    border: 1px solid var(--border-soft);
-    background: #ffffff;
-    color: var(--text-dark);
-    transition: all 0.16s ease;
+    gap: 7px;
 }
-
-.btn-primary {
-    background: var(--grad-violet);
+.btn-primary, .primary-button {
+    background: linear-gradient(135deg, #4f46e5, #6d28d9);
     color: #ffffff;
-    border: none;
-    box-shadow: 0 8px 18px rgba(79, 70, 229, 0.28);
+    box-shadow: 0 8px 18px rgba(79, 70, 229, 0.25);
 }
-
+.btn-primary:hover { transform: translateY(-1px); }
 .btn-outline {
     background: #ffffff;
     border: 1px solid #cbd5e1;
-    color: var(--text-dark);
+    color: var(--secondary);
 }
+.btn-secondary { background: var(--primary-light); color: var(--primary); }
+.btn-success { background: var(--success); color: #ffffff; }
+.btn-danger { background: var(--danger); color: #ffffff; border-radius: 999px; }
+.btn-yellow { background: var(--accent); color: #1e1b4b; }
 
-.btn-danger, .btn-live {
-    background: var(--grad-live);
-    color: #ffffff;
-    border: none;
-    border-radius: 999px;
+/* 6. CARTES DE CHOIX, PROFILS & COURS */
+.choice-grid { display: flex; flex-direction: column; gap: 11px; }
+.choice-card, .card, .course-card, .teacher-card, .lesson-card, .live-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 15px;
+    box-shadow: var(--shadow);
+    transition: 0.2s ease;
 }
+.choice-card { cursor: pointer; }
+.choice-card:hover { border-color: var(--primary); transform: translateY(-2px); }
+.card h3, .choice-card h3 { color: var(--secondary); font-size: 15.5px; font-weight: 800; margin-bottom: 4px; }
+.card p, .choice-card p { color: var(--muted); font-size: 13px; }
 
-/* === CARTES DE CHOIX & PROFILS === */
-.choice-grid {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-}
-
-.choice-card, .card, .box, .prof-card {
-    background: var(--card-bg);
-    border: 1px solid var(--border-soft);
-    border-radius: 18px;
-    padding: 16px;
-    box-shadow: var(--shadow-card);
-    cursor: pointer;
-    transition: transform 0.16s ease, border-color 0.16s ease;
-}
-
-.choice-card:hover {
-    border-color: var(--violet-primary);
-    transform: translateY(-2px);
-}
-
-.choice-card h3 {
-    margin: 0 0 4px 0;
-    font-size: 15.5px;
-    font-weight: 800;
-}
-
-.choice-card p {
-    margin: 0;
-}
-
-/* === GRILLE LIVES 2 COLONNES FAÇON MAQUETTES 2 & 4 === */
-#zoneLives, .lives-grid {
+/* 7. GRILLE LIVES EN DIRECT (2 COLONNES SUR PC ET TÉLÉPHONE) */
+#zoneLives, .grid-2 {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
-    margin: 14px 0;
+    margin: 12px 0;
+}
+.grid, .cards-grid, .course-grid, .teacher-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
 }
 
-#zoneLives > div, .live-card {
-    background: #ffffff;
-    border-radius: 18px;
-    padding: 10px;
-    border: 1px solid var(--border-soft);
-    box-shadow: var(--shadow-card);
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    overflow: hidden;
-}
-
-/* === ESPACE CRÉATEUR & FORMATEUR (MAQUETTE 5) === */
-.studio-sidebar, .creator-card {
-    background: var(--grad-hero);
-    color: #ffffff;
-    border-radius: 22px;
-    padding: 16px;
-    margin-bottom: 14px;
-    box-shadow: 0 16px 34px rgba(46, 16, 101, 0.24);
-}
-
-.studio-sidebar button {
-    width: 100%;
-    justify-content: flex-start;
-    background: rgba(255, 255, 255, 0.08);
-    color: #ffffff;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    margin-bottom: 8px;
-}
-
-/* === CHAMPS DE SAISIE & MODALES (MAQUETTE 1) === */
-input, select, textarea {
+/* 8. CHAMPS DE FORMULAIRE */
+input, textarea, select {
     width: 100%;
     padding: 12px 14px;
-    border-radius: 13px;
     border: 1px solid #cbd5e1;
+    border-radius: 13px;
     background: #f8fafc;
-    color: var(--text-dark);
+    outline: none;
+    color: var(--text);
     font-size: 14px;
     margin-bottom: 10px;
-    outline: none;
 }
-
-input:focus, select:focus, textarea:focus {
-    border-color: var(--violet-primary);
+input:focus, textarea:focus, select:focus {
+    border-color: var(--primary);
     background: #ffffff;
-    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
 }
 
-.modal {
+/* 9. MODALES & POPUPS (MASQUÉES PAR DÉFAUT, CENTRÉES QUAND OUVERTES) */
+.modal, .popup {
     display: none;
     position: fixed;
     inset: 0;
     background: rgba(15, 23, 42, 0.55);
     backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
     align-items: center;
     justify-content: center;
     padding: 14px;
     z-index: 999;
 }
-
-.modal.active {
-    display: flex;
-}
-
+.modal.active, .popup.active { display: flex; }
 .modal-box, .modal-content {
     background: #ffffff;
-    border-radius: 24px;
+    border-radius: var(--radius-xl);
     padding: 20px;
     width: 100%;
     max-width: 440px;
     max-height: 88vh;
     overflow-y: auto;
-    box-shadow: 0 24px 50px rgba(15, 23, 42, 0.25);
-    position: relative;
+    box-shadow: 0 24px 55px rgba(15, 23, 42, 0.25);
 }
 
-/* === BARRE NAVIGATION BAS IPHONE (MAQUETTE 2) === */
-.bottom-nav-ios {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    background: rgba(255, 255, 255, 0.94);
-    backdrop-filter: blur(16px);
-    border-top: 1px solid var(--border-soft);
-    display: flex;
-    justify-content: space-around;
-    padding: 8px 6px 14px 6px;
-    z-index: 95;
-}
-
-.bottom-nav-ios button {
-    background: transparent;
-    border: none;
-    box-shadow: none;
-    flex-direction: column;
-    gap: 3px;
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--text-muted);
-    padding: 4px 8px;
-}
-
-.bottom-nav-ios button.active-tab {
-    color: var(--violet-primary);
-}
-
-/* === ADAPTATION PARFAITE IPHONE / MOBILE === */
+/* 10. ADAPTATION PARFAITE SUR TÉLÉPHONE (IPHONE & ANDROID) */
 @media (max-width: 768px) {
-    .split-layout {
-        grid-template-columns: 1fr;
-        gap: 14px;
-    }
-    .split-visual {
-        padding: 18px 16px;
-        border-radius: 22px;
-    }
-    .split-visual h2 {
-        font-size: 21px !important;
-    }
-    .split-content {
-        padding: 18px 14px;
-        border-radius: 22px;
-    }
-    #zoneLives, .lives-grid {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 9px;
-    }
+    body { font-size: 13.5px; }
+    header, .header, .topbar { padding: 10px 14px; }
+    .logo { font-size: 19px; }
+    .split-layout { grid-template-columns: 1fr; gap: 14px; }
+    .split-visual { padding: 18px 16px; border-radius: 22px; }
+    .split-content { padding: 18px 14px; border-radius: 22px; }
+    .grid, .cards-grid, .course-grid, .teacher-grid { grid-template-columns: 1fr; gap: 12px; }
+    /* Les Lives restent bien en 2 colonnes compactes sur mobile */
+    #zoneLives, .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+    #zoneLives > div { padding: 10px; border-radius: 16px; }
+    #zoneLives h3 { font-size: 13px; line-height: 1.25; }
 }
