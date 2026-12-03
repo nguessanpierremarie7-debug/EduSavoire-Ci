@@ -193,3 +193,13 @@ header {
     flex-direction: column;
     gap: 4px;
 }
+
+
+/* === CONSERVER LA DISPOSITION PC EN TAILLE RÉDUITE SUR TÉLÉPHONE (PAGES INTÉRIEURES) === */
+@media (max-width: 768px) {
+    #ecranOfficiel, #ecranDashboardProf, #ecranLive, #ecranAppelVideo, #ecranAdmin {
+        zoom: 0.72;
+        width: 100%;
+        overflow-x: hidden;
+    }
+}

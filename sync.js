@@ -1,8 +1,7 @@
-/* === EDUSAVOIR CI : CONNEXION SUPABASE & VÉRIFICATION EMAIL (SANS MODIFICATION DE DESIGN) === */
+/* === EDUSAVOIR CI : AUTH EMAIL + CONNEXION RÉELLE + TABLE UTILISATEURS === */
 const SB_URL = "https://supabase.co";
 const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRjc2tvdHliZHFpcmlveHd5d3VsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5ODY4MjUsImV4cCI6MjExMTU2MjgyNX0.63Wp6Uvv5kB6khIOYJRattRT18Jy9WdQzjlByJ00DbA";
 
-// 1. Envoi et vérification de code par Email via Supabase Auth
 async function envoyerCodeEmail(email) {
     const res = await fetch(`${SB_URL}/auth/v1/otp`, {
         method: "POST",
@@ -31,7 +30,6 @@ async function verifierCodeEmail(email, code) {
     throw new Error(dernierErr);
 }
 
-// 2. Sauvegarde dans la table utilisateurs de Supabase
 async function sauvegarderUtilisateurDB(donnees) {
     const res = await fetch(`${SB_URL}/rest/v1/utilisateurs?on_conflict=telephone`, {
         method: "POST",
@@ -45,13 +43,13 @@ async function sauvegarderUtilisateurDB(donnees) {
     });
     if (!res.ok) {
         const txt = await res.text();
-        alert("⚠️ Erreur base de données : " + txt);
+        alert("⚠️ Erreur table utilisateurs : " + txt);
         return false;
     }
     return true;
 }
 
-// 3. Inscription Élève (Étape 3 par Email + Code)
+// Inscription Élève (Étape 3 par Email + Code)
 const oldAfficherEtapeEleve = afficherEtapeEleve;
 afficherEtapeEleve = function(etape) {
     oldAfficherEtapeEleve(etape);
@@ -59,7 +57,7 @@ afficherEtapeEleve = function(etape) {
         const box = document.getElementById("formInscription");
         box.innerHTML = `
             <h3>Étape 3/3 : Sécurité Email & Mot de passe</h3>
-            <p style="font-size:12px;color:#64748b;">Un code de vérification sera envoyé sur votre adresse Email.</p>
+            <p style="font-size:12px;color:#64748b;">Un code à 6 chiffres valable 10 minutes sera envoyé sur votre Email.</p>
             <input type="email" id="elEmail" placeholder="Votre adresse Email (ex: nom@gmail.com)" required>
             <input type="password" id="elPass" placeholder="Créer un mot de passe (6 caractères min)" required>
             <div id="zoneOtpEleve" style="display:none;margin-top:8px;">
@@ -88,11 +86,11 @@ async function lancerInscriptionEmailEleve() {
             document.getElementById("zoneOtpEleve").style.display = "block";
             btn.innerText = "Valider le code & Accéder aux cours";
             btn.disabled = false;
-            alert("📩 Code envoyé à " + email + " !");
+            alert("📩 Code envoyé à " + email + " (valable 10 min) !");
         } else {
             const code = document.getElementById("elOtpCode").value.trim();
             if (code.length < 6) return alert("Saisissez le code à 6 chiffres reçu par email.");
-            btn.innerText = "Vérification...";
+            btn.innerText = "Validation...";
             btn.disabled = true;
             await verifierCodeEmail(email, code);
 
@@ -116,28 +114,55 @@ async function lancerInscriptionEmailEleve() {
     }
 }
 
-// 4. Connexion rapide par Email
+// Bouton "Se connecter" qui fonctionne même si le compte n'était que dans Auth
 connexionRapide = async function() {
     const email = document.getElementById("loginUser").value.trim().toLowerCase();
-    if (!email || !email.includes("@")) return alert("Entrez votre adresse Email inscrite.");
-    const res = await fetch(`${SB_URL}/rest/v1/utilisateurs?telephone=eq.${encodeURIComponent(email)}&select=*`, {
-        headers: { "apikey": SB_KEY, "Authorization": `Bearer ${SB_KEY}` }
-    });
-    const rows = await res.json();
-    const u = rows && rows[0];
-    if (!u) return alert("Aucun compte trouvé avec cet email. Veuillez d'abord vous inscrire.");
-    if (u.statut === "banni") return alert("⛔ Ce compte est banni par la Direction Générale.");
-    fermerModal("modalConnexion");
-    nomUserCourant = `${u.prenom} ${u.nom.charAt(0)}.`;
-    if (u.role === "eleve") {
-        soldeEleve = u.solde || 2000;
-        infoEleveCourant = { nom: nomUserCourant, tel: u.telephone, classe: u.classe_filiere };
-        chargerPlateformeOfficielle();
-        allerEcran("ecranOfficiel");
-    } else {
-        soldeProf = u.solde || 0;
-        document.getElementById("dashProfTitre").innerText = nomUserCourant;
-        document.getElementById("soldeProfVal").innerText = soldeProf + " FCFA";
-        allerEcran("ecranDashboardProf");
+    if (!email || !email.includes("@")) return alert("Entrez votre adresse Email.");
+
+    const btnLogin = document.querySelector("#modalConnexion button");
+    if (btnLogin) { btnLogin.innerText = "Connexion..."; btnLogin.disabled = true; }
+
+    try {
+        const res = await fetch(`${SB_URL}/rest/v1/utilisateurs?telephone=eq.${encodeURIComponent(email)}&select=*`, {
+            headers: { "apikey": SB_KEY, "Authorization": `Bearer ${SB_KEY}` }
+        });
+        const rows = await res.json();
+        let u = rows && rows[0];
+
+        // Si le compte existait dans Auth mais pas encore dans la table utilisateurs, on le crée automatiquement
+        if (!u) {
+            const pseudo = email.split("@")[0];
+            u = {
+                role: "eleve",
+                nom: pseudo.charAt(0).toUpperCase() + pseudo.slice(1),
+                prenom: "Élève",
+                ville: "Abidjan",
+                telephone: email,
+                classe_filiere: "Terminale D",
+                solde: 2000,
+                statut: "actif"
+            };
+            await sauvegarderUtilisateurDB(u);
+        }
+
+        if (u.statut === "banni") return alert("⛔ Ce compte est banni par la Direction Générale.");
+
+        fermerModal("modalConnexion");
+        nomUserCourant = `${u.prenom} ${u.nom.charAt(0)}.`;
+        if (u.role === "eleve") {
+            soldeEleve = u.solde || 2000;
+            infoEleveCourant = { nom: nomUserCourant, tel: u.telephone, classe: u.classe_filiere || "Terminale" };
+            chargerPlateformeOfficielle();
+            allerEcran("ecranOfficiel");
+        } else {
+            soldeProf = u.solde || 0;
+            document.getElementById("dashProfTitre").innerText = nomUserCourant;
+            document.getElementById("soldeProfVal").innerText = soldeProf + " FCFA";
+            allerEcran("ecranDashboardProf");
+        }
+    } catch (e) {
+        alert("❌ Erreur de connexion : " + e.message);
+    } finally {
+        if (btnLogin) { btnLogin.innerText = "Se connecter"; btnLogin.disabled = false; }
     }
 };
