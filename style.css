@@ -1,147 +1,113 @@
-/* ==================================================
-   EDU SAVOIR CI — DESIGN SYSTEM CORRIGÉ & SÉCURISÉ
-   100% Compatible avec index.html, app.js et sync.js
-   ================================================== */
-
+/* === EDUSAVOIR CI - DESIGN PRESTIGE IOS (FIDÈLE AUX 7 MAQUETTES) === */
 :root {
     --primary: #4f46e5;
-    --primary-dark: #3730a3;
-    --primary-light: #eef2ff;
-    --secondary: #1e1b4b;
-    --accent: #facc15;
-    --success: #10b981;
-    --danger: #ef4444;
-    --background: #f4f3ff;
-    --surface: #ffffff;
-    --text: #1e1b4b;
-    --muted: #64748b;
-    --border: rgba(99, 102, 241, 0.14);
-    --radius-sm: 10px;
-    --radius-md: 14px;
-    --radius-lg: 20px;
-    --radius-xl: 26px;
-    --shadow: 0 8px 26px rgba(46, 35, 94, 0.07);
-    --shadow-hover: 0 14px 34px rgba(79, 70, 229, 0.14);
+    --violet-deep: #24104f;
+    --grad-violet: linear-gradient(135deg, #4f46e5 0%, #6d28d9 100%);
+    --grad-hero: linear-gradient(160deg, #1b1448 0%, #311068 55%, #4c1d95 100%);
+    --text-dark: #1e1b4b;
+    --text-muted: #64748b;
+    --border-soft: rgba(99, 102, 241, 0.14);
+    --shadow-soft: 0 10px 28px rgba(46, 35, 94, 0.08);
 }
 
-/* 1. RESET & BASE */
 * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html { scroll-behavior: smooth; }
+
 body {
-    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background: radial-gradient(circle at top right, #e0e7ff 0%, #f5f3ff 48%, #ede9fe 100%);
-    color: var(--text);
-    font-size: 14.5px;
-    line-height: 1.5;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    background: radial-gradient(circle at top right, #e0e7ff 0%, #f4f2ff 45%, #ede9fe 100%);
+    color: var(--text-dark);
+    font-size: 14px;
+    line-height: 1.45;
     min-height: 100vh;
     overflow-x: hidden;
-    padding-bottom: 85px;
-}
-img, video { max-width: 100%; display: block; border-radius: var(--radius-md); }
-a { color: var(--primary); text-decoration: none; }
-button, input, textarea, select { font: inherit; }
-button { cursor: pointer; border: none; transition: 0.2s ease; }
-
-/* 2. GESTION DES ÉCRANS (EMPÊCHE LES PAGES DE S'EMPILER) */
-.screen {
-    display: none;
-    width: min(1140px, 95%);
-    margin: 14px auto;
-}
-.screen.active {
-    display: block;
-    animation: fadeInScreen 0.2s ease;
-}
-@keyframes fadeInScreen {
-    from { opacity: 0; transform: translateY(5px); }
-    to { opacity: 1; transform: translateY(0); }
+    padding-bottom: 86px;
 }
 
-/* 3. EN-TÊTE (EDU SAVOIR [CI]) */
-header, .header, .topbar, .navbar {
-    background: rgba(255, 255, 255, 0.92);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    padding: 12px 18px;
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; border: none; transition: 0.18s ease; }
+
+/* HEADER TOP (MAQUETTES 1, 2, 4, 6) */
+header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    border-bottom: 1px solid var(--border);
+    padding: 12px 16px;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border-soft);
     position: sticky;
     top: 0;
     z-index: 100;
 }
+
 .logo {
-    color: var(--secondary);
     font-size: 21px;
     font-weight: 900;
     letter-spacing: -0.5px;
+    color: var(--text-dark);
     display: flex;
     align-items: center;
-    gap: 5px;
+    gap: 6px;
 }
 .logo span:first-child { color: var(--primary); }
 .badge-ci {
-    background: var(--secondary);
-    color: #ffffff;
+    background: #1e1b4b;
+    color: #fff;
     font-size: 11px;
     font-weight: 800;
     padding: 3px 7px;
     border-radius: 7px;
 }
 
-/* 4. ACCUEIL & SPLIT LAYOUT (CARTE VIOLETTE + CARTE BLANCHE) */
-.split-layout {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 18px;
-    align-items: stretch;
-}
+/* ÉCRANS */
+.screen { display: none; max-width: 1100px; margin: 0 auto; padding: 12px; }
+.screen.active { display: block; }
+
+/* MAQUETTE 1 : PAGE D'ACCUEIL */
+.split-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 .split-visual {
-    background: linear-gradient(150deg, #1e1b4b 0%, #311068 55%, #4c1d95 100%);
-    color: #ffffff;
-    padding: 24px 20px;
-    border-radius: var(--radius-xl);
+    background: var(--grad-hero);
+    color: #fff;
+    border-radius: 28px;
+    padding: 22px 18px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     gap: 16px;
-    box-shadow: 0 18px 38px rgba(46, 16, 101, 0.24);
+    box-shadow: 0 20px 42px rgba(46, 16, 101, 0.28);
+    position: relative;
+    overflow: hidden;
 }
 .visual-card-demo {
     background: rgba(255, 255, 255, 0.1);
-    backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    border-radius: 18px;
-    padding: 15px;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 20px;
+    padding: 16px;
 }
 .avatar-pro {
-    width: 44px;
-    height: 44px;
+    width: 46px;
+    height: 46px;
     border-radius: 50%;
-    background: linear-gradient(135deg, #4f46e5, #7c3aed);
-    color: #ffffff;
+    background: var(--grad-violet);
+    color: #fff;
     font-weight: 800;
     font-size: 18px;
     display: flex;
     align-items: center;
     justify-content: center;
+    border: 2px solid rgba(255, 255, 255, 0.4);
     flex-shrink: 0;
 }
 .split-content {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-xl);
-    padding: 24px 20px;
-    box-shadow: var(--shadow);
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    background: #ffffff;
+    border-radius: 28px;
+    padding: 22px 18px;
+    box-shadow: var(--shadow-soft);
+    border: 1px solid var(--border-soft);
 }
-.split-inner { width: 100%; max-width: 420px; }
-
-/* 5. BOUTONS SOCIAUX & BOUTONS D'ACTION */
 .auth-btn {
     width: 100%;
     display: flex;
@@ -153,127 +119,153 @@ header, .header, .topbar, .navbar {
     border-radius: 14px;
     border: 1px solid #e2e8f0;
     background: #ffffff;
-    color: var(--secondary);
+    color: var(--text-dark);
     font-weight: 700;
     font-size: 14px;
     box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
 }
-.auth-btn:active { transform: scale(0.98); }
 .auth-btn.email-btn {
-    background: linear-gradient(135deg, #4f46e5, #6d28d9);
+    background: var(--grad-violet);
     color: #ffffff;
     border: none;
-    box-shadow: 0 10px 22px rgba(79, 70, 229, 0.28);
+    box-shadow: 0 10px 22px rgba(79, 70, 229, 0.3);
 }
 
-.btn, .primary-button {
-    border-radius: 13px;
-    padding: 11px 16px;
-    font-weight: 700;
-    font-size: 13.5px;
+/* BOUTONS & CARTES */
+.btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 7px;
+    padding: 10px 15px;
+    border-radius: 13px;
+    font-weight: 700;
+    font-size: 13px;
+    background: #ffffff;
+    color: var(--text-dark);
+    border: 1px solid var(--border-soft);
 }
-.btn-primary, .primary-button {
-    background: linear-gradient(135deg, #4f46e5, #6d28d9);
+.btn-primary {
+    background: var(--grad-violet);
     color: #ffffff;
+    border: none;
     box-shadow: 0 8px 18px rgba(79, 70, 229, 0.25);
 }
-.btn-primary:hover { transform: translateY(-1px); }
-.btn-outline {
-    background: #ffffff;
-    border: 1px solid #cbd5e1;
-    color: var(--secondary);
-}
-.btn-secondary { background: var(--primary-light); color: var(--primary); }
-.btn-success { background: var(--success); color: #ffffff; }
-.btn-danger { background: var(--danger); color: #ffffff; border-radius: 999px; }
-.btn-yellow { background: var(--accent); color: #1e1b4b; }
+.btn-outline { background: #ffffff; border: 1px solid #cbd5e1; color: var(--text-dark); }
+.btn-danger { background: linear-gradient(135deg, #ef4444, #dc2626); color: #fff; border-radius: 999px; }
 
-/* 6. CARTES DE CHOIX, PROFILS & COURS */
 .choice-grid { display: flex; flex-direction: column; gap: 11px; }
-.choice-card, .card, .course-card, .teacher-card, .lesson-card, .live-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
+.choice-card, .card, .prof-card {
+    background: #ffffff;
+    border: 1px solid var(--border-soft);
+    border-radius: 20px;
     padding: 15px;
-    box-shadow: var(--shadow);
-    transition: 0.2s ease;
+    box-shadow: var(--shadow-soft);
+    margin-bottom: 11px;
 }
-.choice-card { cursor: pointer; }
-.choice-card:hover { border-color: var(--primary); transform: translateY(-2px); }
-.card h3, .choice-card h3 { color: var(--secondary); font-size: 15.5px; font-weight: 800; margin-bottom: 4px; }
-.card p, .choice-card p { color: var(--muted); font-size: 13px; }
 
-/* 7. GRILLE LIVES EN DIRECT (2 COLONNES SUR PC ET TÉLÉPHONE) */
-#zoneLives, .grid-2 {
+/* MAQUETTES 2 & 7 : GRILLE LIVES 2 COLONNES */
+#zoneLives {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
+    gap: 11px;
     margin: 12px 0;
 }
-.grid, .cards-grid, .course-grid, .teacher-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
+#zoneLives > div {
+    background: #ffffff;
+    border-radius: 20px;
+    padding: 10px;
+    border: 1px solid var(--border-soft);
+    box-shadow: var(--shadow-soft);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    margin-bottom: 0;
+}
+#zoneLives h3, #zoneLives h4 { font-size: 13.5px; font-weight: 800; line-height: 1.25; margin: 6px 0; color: var(--text-dark); }
+
+/* MAQUETTE 4 : ESPACE CRÉATEUR & FORMATEUR */
+.studio-sidebar {
+    background: var(--grad-hero);
+    color: #fff;
+    border-radius: 22px;
+    padding: 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 16px 34px rgba(46, 16, 101, 0.25);
+}
+.studio-sidebar button {
+    width: 100%;
+    justify-content: flex-start;
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    margin-bottom: 8px;
 }
 
-/* 8. CHAMPS DE FORMULAIRE */
-input, textarea, select {
+/* FORMULAIRES & MODALES (MAQUETTE 5) */
+input, select, textarea {
     width: 100%;
     padding: 12px 14px;
-    border: 1px solid #cbd5e1;
     border-radius: 13px;
+    border: 1px solid #cbd5e1;
     background: #f8fafc;
-    outline: none;
-    color: var(--text);
+    color: var(--text-dark);
     font-size: 14px;
     margin-bottom: 10px;
 }
-input:focus, textarea:focus, select:focus {
-    border-color: var(--primary);
-    background: #ffffff;
-    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
-}
-
-/* 9. MODALES & POPUPS (MASQUÉES PAR DÉFAUT, CENTRÉES QUAND OUVERTES) */
-.modal, .popup {
+.modal {
     display: none;
     position: fixed;
     inset: 0;
-    background: rgba(15, 23, 42, 0.55);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
+    background: rgba(15, 23, 42, 0.58);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
     align-items: center;
     justify-content: center;
     padding: 14px;
     z-index: 999;
 }
-.modal.active, .popup.active { display: flex; }
+.modal.active { display: flex; }
 .modal-box, .modal-content {
     background: #ffffff;
-    border-radius: var(--radius-xl);
+    border-radius: 26px;
     padding: 20px;
     width: 100%;
-    max-width: 440px;
+    max-width: 430px;
     max-height: 88vh;
     overflow-y: auto;
-    box-shadow: 0 24px 55px rgba(15, 23, 42, 0.25);
+    box-shadow: 0 24px 55px rgba(15, 23, 42, 0.28);
 }
 
-/* 10. ADAPTATION PARFAITE SUR TÉLÉPHONE (IPHONE & ANDROID) */
+/* BARRE FIXE BAS IPHONE (MAQUETTE 2 & 7) */
+.bottom-nav-ios {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(16px);
+    border-top: 1px solid var(--border-soft);
+    display: flex;
+    justify-content: space-around;
+    padding: 8px 4px 16px 4px;
+    z-index: 95;
+}
+.bottom-nav-ios button {
+    background: transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+}
+.bottom-nav-ios button.active-tab { color: var(--primary); }
+
 @media (max-width: 768px) {
-    body { font-size: 13.5px; }
-    header, .header, .topbar { padding: 10px 14px; }
-    .logo { font-size: 19px; }
-    .split-layout { grid-template-columns: 1fr; gap: 14px; }
-    .split-visual { padding: 18px 16px; border-radius: 22px; }
-    .split-content { padding: 18px 14px; border-radius: 22px; }
-    .grid, .cards-grid, .course-grid, .teacher-grid { grid-template-columns: 1fr; gap: 12px; }
-    /* Les Lives restent bien en 2 colonnes compactes sur mobile */
-    #zoneLives, .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
-    #zoneLives > div { padding: 10px; border-radius: 16px; }
-    #zoneLives h3 { font-size: 13px; line-height: 1.25; }
+    .split-layout { grid-template-columns: 1fr; gap: 0; }
+    .split-visual { border-radius: 26px 26px 0 0; padding-bottom: 34px; }
+    .split-content { border-radius: 28px; margin-top: -22px; position: relative; z-index: 2; }
+    #zoneLives { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
 }

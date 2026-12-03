@@ -235,3 +235,67 @@ document.addEventListener("DOMContentLoaded", function() {
     if (zoneLives) observerLives.observe(zoneLives, { childList: true, subtree: true });
 });
 
+
+/* === VISUELS EXACTES DES 7 MAQUETTES (CERVEAU, SYNAPSE, MICRO, CHAPEAU, NAV) === */
+window.addEventListener("load", function() {
+    // 1. Chapeau 3D sur la page d'accueil (Maquette 1)
+    const vis = document.querySelector("#ecranBienvenue .split-visual");
+    if (vis && !document.getElementById("cap3dHero")) {
+        const cap = document.createElement("div");
+        cap.id = "cap3dHero";
+        cap.style.cssText = "align-self:flex-end;font-size:48px;filter:drop-shadow(0 10px 20px rgba(124,58,237,0.85));margin-top:-12px;";
+        cap.textContent = "🎓";
+        vis.appendChild(cap);
+    }
+
+    // 2. Bannière Cerveau Neuronal + Barre Chat + Nav Bas sur Espace Élève (Maquettes 2 & 7)
+    const off = document.getElementById("ecranOfficiel");
+    if (off && !document.getElementById("heroBrainEdu")) {
+        const hero = document.createElement("div");
+        hero.id = "heroBrainEdu";
+        hero.style.cssText = "background:linear-gradient(135deg,#090d24 0%,#1e1b4b 55%,#312e81 100%);color:#fff;border-radius:22px;padding:18px;margin:10px 0 14px 0;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 14px 32px rgba(24,20,72,0.28);";
+        hero.innerHTML = `
+            <div style="flex:1;">
+                <div style="font-weight:900;font-size:19px;">Edu Savoir <span style="color:#facc15;">CI</span></div>
+                <div style="font-size:14px;font-weight:800;margin:5px 0 11px 0;line-height:1.3;">Apprends mieux.<br><span style="color:#facc15;">Réussis plus.</span></div>
+                <button onclick="document.getElementById('zoneLives')?.scrollIntoView({behavior:'smooth'})" style="background:#facc15;color:#1e1b4b;padding:8px 14px;border-radius:999px;font-weight:800;font-size:12px;">Découvrir les cours →</button>
+            </div>
+            <img src="https://unsplash.com" style="width:112px;height:112px;object-fit:cover;border-radius:16px;border:1px solid rgba(255,255,255,0.2);">
+        `;
+        off.prepend(hero);
+
+        const nav = document.createElement("div");
+        nav.className = "bottom-nav-ios";
+        nav.innerHTML = `
+            <button class="active-tab" onclick="allerEcran('ecranOfficiel')"><span style="font-size:18px;">🏠</span>Accueil</button>
+            <button onclick="document.getElementById('zoneLives')?.scrollIntoView({behavior:'smooth'})"><span style="font-size:18px;">▶️</span>Cours</button>
+            <button onclick="document.getElementById('zoneProfs')?.scrollIntoView({behavior:'smooth'})"><span style="font-size:18px;">⭐</span>Services</button>
+            <button onclick="ouvrirProfilEleve()"><span style="font-size:18px;">👤</span>Mon Compte</button>
+        `;
+        document.body.appendChild(nav);
+    }
+
+    // 3. Images Synapses & Micro + Badges EN DIRECT / Aperçu 15s sur les Lives (Maquettes 2 & 7)
+    function habillerCartesLives() {
+        document.querySelectorAll("#zoneLives > div").forEach((card, i) => {
+            if (card.querySelector(".cover-maquette")) return;
+            const isMicro = card.innerText.toLowerCase().includes("chant") || i % 2 === 1;
+            const img = isMicro
+                ? "https://unsplash.com"
+                : "https://unsplash.com";
+            const box = document.createElement("div");
+            box.className = "cover-maquette";
+            box.style.cssText = "position:relative;margin-bottom:8px;";
+            box.innerHTML = `
+                <img src="${img}" style="width:100%;height:112px;object-fit:cover;border-radius:14px;">
+                <span style="position:absolute;top:7px;left:7px;background:#ef4444;color:#fff;font-size:9.5px;font-weight:800;padding:3px 7px;border-radius:999px;">● EN DIRECT</span>
+                <span style="position:absolute;top:7px;right:7px;background:rgba(15,23,42,0.75);color:#fff;font-size:9.5px;font-weight:700;padding:3px 7px;border-radius:999px;">👁 Aperçu 15s</span>
+            `;
+            card.prepend(box);
+        });
+    }
+    habillerCartesLives();
+    const zl = document.getElementById("zoneLives");
+    if (zl) new MutationObserver(habillerCartesLives).observe(zl, { childList: true, subtree: true });
+});
+
