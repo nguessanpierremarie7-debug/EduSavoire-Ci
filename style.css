@@ -1,271 +1,364 @@
-/* === EDUSAVOIR CI - DESIGN PRESTIGE IOS (FIDÈLE AUX 7 MAQUETTES) === */
+/* ==========================================================================
+   EDUSAVOIR CI — UI MOBILE & DESKTOP PRESTIGE (LIVES, VIDÉO, PROF & COURS)
+   100% compatible avec index.html, app.js et sync.js (aucun bouton modifié)
+   ========================================================================== */
+
 :root {
     --primary: #4f46e5;
-    --violet-deep: #24104f;
-    --grad-violet: linear-gradient(135deg, #4f46e5 0%, #6d28d9 100%);
-    --grad-hero: linear-gradient(160deg, #1b1448 0%, #311068 55%, #4c1d95 100%);
-    --text-dark: #1e1b4b;
-    --text-muted: #64748b;
-    --border-soft: rgba(99, 102, 241, 0.14);
-    --shadow-soft: 0 10px 28px rgba(46, 35, 94, 0.08);
+    --primary-2: #7c3aed;
+    --dark-bg: #0b0f19;
+    --dark-card: #131a2b;
+    --gold: #f59e0b;
+    --emerald: #10b981;
+    --coral: #ef4444;
+    --ink: #0f172a;
+    --muted: #64748b;
+    --surface: #ffffff;
+    --glass: rgba(255, 255, 255, 0.88);
+    --border-light: rgba(99, 102, 241, 0.14);
+    --shadow-sm: 0 4px 14px rgba(15, 23, 42, 0.05);
+    --shadow-md: 0 12px 30px rgba(79, 70, 229, 0.10);
+    --shadow-lg: 0 20px 45px rgba(15, 23, 42, 0.18);
 }
 
-* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
 
-body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-    background: radial-gradient(circle at top right, #e0e7ff 0%, #f4f2ff 45%, #ede9fe 100%);
-    color: var(--text-dark);
+html, body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Inter, sans-serif;
+    background: linear-gradient(180deg, #eef2ff 0%, #f8fafc 40%, #f1f5f9 100%);
+    color: var(--ink);
     font-size: 14px;
-    line-height: 1.45;
+    line-height: 1.5;
     min-height: 100vh;
     overflow-x: hidden;
-    padding-bottom: 86px;
+    padding-bottom: 92px;
 }
 
 button, input, select, textarea { font: inherit; }
-button { cursor: pointer; border: none; transition: 0.18s ease; }
 
-/* HEADER TOP (MAQUETTES 1, 2, 4, 6) */
+/* === 1. TOUCHES & BOUTONS MODERNES (FINI L'EFFET AMATEUR) === */
+button, .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 11px 16px;
+    border-radius: 14px;
+    border: none;
+    background: #ffffff;
+    color: var(--ink);
+    font-weight: 700;
+    font-size: 13.5px;
+    letter-spacing: -0.1px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06), inset 0 0 0 1px rgba(15, 23, 42, 0.08);
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+button:active, .btn:active {
+    transform: scale(0.96);
+}
+
+.btn-primary, button[type="submit"], #btnOtpEleve {
+    background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%) !important;
+    color: #ffffff !important;
+    box-shadow: 0 8px 20px rgba(79, 70, 229, 0.32) !important;
+}
+
+.btn-outline {
+    background: rgba(255, 255, 255, 0.9) !important;
+    color: var(--primary) !important;
+    box-shadow: inset 0 0 0 1.5px rgba(79, 70, 229, 0.25) !important;
+}
+
+.btn-danger {
+    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%) !important;
+    color: #ffffff !important;
+    border-radius: 999px !important;
+    box-shadow: 0 8px 20px rgba(239, 68, 68, 0.35) !important;
+}
+
+.btn-success {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;
+    color: #ffffff !important;
+    box-shadow: 0 8px 18px rgba(16, 185, 129, 0.28) !important;
+}
+
+/* === 2. BARRE SUPÉRIEURE FLOTTANTE === */
 header {
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding: 12px 16px;
-    background: rgba(255, 255, 255, 0.92);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border-bottom: 1px solid var(--border-soft);
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-bottom: 1px solid rgba(15, 23, 42, 0.06);
     position: sticky;
     top: 0;
     z-index: 100;
 }
 
 .logo {
-    font-size: 21px;
+    font-size: 20px;
     font-weight: 900;
-    letter-spacing: -0.5px;
-    color: var(--text-dark);
+    letter-spacing: -0.6px;
+    color: var(--ink);
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
 }
-.logo span:first-child { color: var(--primary); }
+
+.logo span:first-child {
+    background: linear-gradient(135deg, #4f46e5, #7c3aed);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
 .badge-ci {
-    background: #1e1b4b;
-    color: #fff;
-    font-size: 11px;
+    background: var(--ink);
+    color: #ffffff;
+    font-size: 10.5px;
     font-weight: 800;
     padding: 3px 7px;
     border-radius: 7px;
 }
 
-/* ÉCRANS */
-.screen { display: none; max-width: 1100px; margin: 0 auto; padding: 12px; }
-.screen.active { display: block; }
+/* === 3. ÉCRANS & CONTENEURS === */
+.screen {
+    display: none;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 12px;
+}
 
-/* MAQUETTE 1 : PAGE D'ACCUEIL */
-.split-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.screen.active {
+    display: block;
+    animation: slideUp 0.22s ease;
+}
+
+@keyframes slideUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* === 4. ACCUEIL & CARTES DE CHOIX === */
+.split-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+}
+
 .split-visual {
-    background: var(--grad-hero);
-    color: #fff;
+    background: radial-gradient(circle at top right, #4c1d95 0%, #1e1b4b 60%, #0f172a 100%);
+    color: #ffffff;
     border-radius: 28px;
-    padding: 22px 18px;
+    padding: 24px 20px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     gap: 16px;
-    box-shadow: 0 20px 42px rgba(46, 16, 101, 0.28);
-    position: relative;
-    overflow: hidden;
+    box-shadow: var(--shadow-lg);
 }
+
 .visual-card-demo {
-    background: rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.10);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.18);
     border-radius: 20px;
     padding: 16px;
 }
+
 .avatar-pro {
-    width: 46px;
-    height: 46px;
+    width: 44px;
+    height: 44px;
     border-radius: 50%;
-    background: var(--grad-violet);
-    color: #fff;
+    background: linear-gradient(135deg, #6366f1, #a855f7);
+    color: #ffffff;
     font-weight: 800;
     font-size: 18px;
     display: flex;
     align-items: center;
     justify-content: center;
-    border: 2px solid rgba(255, 255, 255, 0.4);
     flex-shrink: 0;
 }
+
 .split-content {
     background: #ffffff;
     border-radius: 28px;
     padding: 22px 18px;
-    box-shadow: var(--shadow-soft);
-    border: 1px solid var(--border-soft);
+    box-shadow: var(--shadow-md);
 }
+
 .auth-btn {
     width: 100%;
-    display: flex;
-    align-items: center;
     justify-content: center;
-    gap: 10px;
     padding: 13px 16px;
     margin-bottom: 10px;
-    border-radius: 14px;
-    border: 1px solid #e2e8f0;
-    background: #ffffff;
-    color: var(--text-dark);
-    font-weight: 700;
+    border-radius: 15px;
     font-size: 14px;
-    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
-}
-.auth-btn.email-btn {
-    background: var(--grad-violet);
-    color: #ffffff;
-    border: none;
-    box-shadow: 0 10px 22px rgba(79, 70, 229, 0.3);
-}
-
-/* BOUTONS & CARTES */
-.btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    padding: 10px 15px;
-    border-radius: 13px;
-    font-weight: 700;
-    font-size: 13px;
     background: #ffffff;
-    color: var(--text-dark);
-    border: 1px solid var(--border-soft);
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05), inset 0 0 0 1px #e2e8f0;
 }
-.btn-primary {
-    background: var(--grad-violet);
-    color: #ffffff;
-    border: none;
-    box-shadow: 0 8px 18px rgba(79, 70, 229, 0.25);
-}
-.btn-outline { background: #ffffff; border: 1px solid #cbd5e1; color: var(--text-dark); }
-.btn-danger { background: linear-gradient(135deg, #ef4444, #dc2626); color: #fff; border-radius: 999px; }
 
-.choice-grid { display: flex; flex-direction: column; gap: 11px; }
+.auth-btn.email-btn {
+    background: linear-gradient(135deg, #4f46e5, #7c3aed) !important;
+    color: #ffffff !important;
+    box-shadow: 0 10px 24px rgba(79, 70, 229, 0.3) !important;
+}
+
+.choice-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
 .choice-card, .card, .prof-card {
     background: #ffffff;
-    border: 1px solid var(--border-soft);
     border-radius: 20px;
-    padding: 15px;
-    box-shadow: var(--shadow-soft);
-    margin-bottom: 11px;
-}
-
-/* MAQUETTES 2 & 7 : GRILLE LIVES 2 COLONNES */
-#zoneLives {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 11px;
-    margin: 12px 0;
-}
-#zoneLives > div {
-    background: #ffffff;
-    border-radius: 20px;
-    padding: 10px;
-    border: 1px solid var(--border-soft);
-    box-shadow: var(--shadow-soft);
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    margin-bottom: 0;
-}
-#zoneLives h3, #zoneLives h4 { font-size: 13.5px; font-weight: 800; line-height: 1.25; margin: 6px 0; color: var(--text-dark); }
-
-/* MAQUETTE 4 : ESPACE CRÉATEUR & FORMATEUR */
-.studio-sidebar {
-    background: var(--grad-hero);
-    color: #fff;
-    border-radius: 22px;
     padding: 16px;
-    margin-bottom: 14px;
-    box-shadow: 0 16px 34px rgba(46, 16, 101, 0.25);
-}
-.studio-sidebar button {
-    width: 100%;
-    justify-content: flex-start;
-    background: rgba(255, 255, 255, 0.08);
-    color: #fff;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    margin-bottom: 8px;
+    border: 1px solid rgba(15, 23, 42, 0.06);
+    box-shadow: var(--shadow-sm);
+    margin-bottom: 12px;
 }
 
-/* FORMULAIRES & MODALES (MAQUETTE 5) */
-input, select, textarea {
-    width: 100%;
-    padding: 12px 14px;
-    border-radius: 13px;
-    border: 1px solid #cbd5e1;
-    background: #f8fafc;
-    color: var(--text-dark);
-    font-size: 14px;
-    margin-bottom: 10px;
-}
-.modal {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(15, 23, 42, 0.58);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    align-items: center;
-    justify-content: center;
-    padding: 14px;
-    z-index: 999;
-}
-.modal.active { display: flex; }
-.modal-box, .modal-content {
-    background: #ffffff;
-    border-radius: 26px;
-    padding: 20px;
-    width: 100%;
-    max-width: 430px;
-    max-height: 88vh;
-    overflow-y: auto;
-    box-shadow: 0 24px 55px rgba(15, 23, 42, 0.28);
+/* === 5. NICHE DES LIVES & COURS PRIVÉS (STYLE STREAMING MODERNE) === */
+#zoneLives {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 11px !important;
+    margin: 12px 0 !important;
 }
 
-/* BARRE FIXE BAS IPHONE (MAQUETTE 2 & 7) */
-.bottom-nav-ios {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    background: rgba(255, 255, 255, 0.96);
-    backdrop-filter: blur(16px);
-    border-top: 1px solid var(--border-soft);
-    display: flex;
-    justify-content: space-around;
-    padding: 8px 4px 16px 4px;
-    z-index: 95;
+#zoneLives > div {
+    background: #ffffff !important;
+    border-radius: 22px !important;
+    padding: 10px !important;
+    border: 1px solid rgba(79, 70, 229, 0.10) !important;
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.07) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    margin: 0 !important;
+    overflow: hidden !important;
 }
-.bottom-nav-ios button {
-    background: transparent;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 3px;
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--text-muted);
-}
-.bottom-nav-ios button.active-tab { color: var(--primary); }
 
-@media (max-width: 768px) {
-    .split-layout { grid-template-columns: 1fr; gap: 0; }
-    .split-visual { border-radius: 26px 26px 0 0; padding-bottom: 34px; }
-    .split-content { border-radius: 28px; margin-top: -22px; position: relative; z-index: 2; }
-    #zoneLives { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+#zoneLives h3, #zoneLives h4 {
+    font-size: 13.5px !important;
+    font-weight: 800 !important;
+    line-height: 1.25 !important;
+    color: var(--ink) !important;
+    margin: 6px 0 4px 0 !important;
 }
+
+#zoneLives p, #zoneLives small {
+    font-size: 11.5px !important;
+    color: var(--muted) !important;
+}
+
+#zoneLives button {
+    width: 100% !important;
+    margin-top: 8px !important;
+    padding: 9px 10px !important;
+    font-size: 12px !important;
+    border-radius: 12px !important;
+    background: linear-gradient(135deg, #4f46e5, #6d28d9) !important;
+    color: #ffffff !important;
+}
+
+#zoneProfs {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 11px !important;
+}
+
+#zoneProfs > div {
+    background: #ffffff !important;
+    border-radius: 22px !important;
+    padding: 14px 12px !important;
+    box-shadow: var(--shadow-sm) !important;
+    border: 1px solid rgba(15, 23, 42, 0.06) !important;
+    margin: 0 !important;
+}
+
+/* === 6. SALLE LIVE & APPEL VIDÉO PRIVÉ (MODE CINÉMA IMMERSIF) === */
+#ecranLive, #ecranAppelVideo, .live-stage, .video-stage {
+    background: var(--dark-bg) !important;
+    color: #ffffff !important;
+    border-radius: 26px !important;
+    padding: 14px !important;
+    box-shadow: 0 22px 50px rgba(0, 0, 0, 0.45) !important;
+}
+
+#ecranLive video, #ecranAppelVideo video, .video-box {
+    width: 100% !important;
+    border-radius: 20px !important;
+    background: #131a2b !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    overflow: hidden !important;
+}
+
+/* Barre de contrôle appel vidéo (Micro, Caméra, Partage, Raccrocher) */
+.video-controls, .live-controls {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 12px !important;
+    padding: 12px !important;
+    background: rgba(255, 255, 255, 0.08) !important;
+    backdrop-filter: blur(16px) !important;
+    border-radius: 999px !important;
+    margin-top: 12px !important;
+}
+
+.video-controls button, .live-controls button {
+    border-radius: 999px !important;
+    padding: 11px 15px !important;
+    font-size: 12.5px !important;
+    background: rgba(255, 255, 255, 0.14) !important;
+    color: #ffffff !important;
+    box-shadow: none !important;
+}
+
+/* === 7. TABLEAU DE BORD DU PROFESSEUR (STUDIO CRÉATEUR VIP) === */
+#ecranDashboardProf .studio-sidebar,
+#ecranDashboardProf .creator-header {
+    background: linear-gradient(145deg, #1e1b4b 0%, #311068 60%, #4c1d95 100%) !important;
+    color: #ffffff !important;
+    border-radius: 24px !important;
+    padding: 18px !important;
+    margin-bottom: 14px !important;
+    box-shadow: 0 16px 36px rgba(46, 16, 101, 0.28) !important;
+}
+
+#ecranDashboardProf .studio-sidebar button {
+    width: 100% !important;
+    justify-content: flex-start !important;
+    background: rgba(255, 255, 255, 0.10) !important;
+    color: #ffffff !important;
+    border-radius: 14px !important;
+    padding: 12px 14px !important;
+    margin-bottom: 8px !important;
+    box-shadow: none !important;
+}
+
+/* Grille de statistiques du professeur (Solde, Avis, Spectateurs) */
+#ecranDashboardProf .stats-grid,
+#ecranDashboardProf .kpi-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+    margin-bottom: 14px !important;
+}
+
+#ecranDashboardProf .stat-card,
+#ecranDashboardProf .card {
+    background: #ffffff !important;
+    border-radius: 20px !important;
+    padding: 14px !important;
