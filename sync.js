@@ -1,5 +1,5 @@
 /* === EDUSAVOIR CI : AUTH EMAIL + CONNEXION RÉELLE + TABLE UTILISATEURS === */
-const SB_URL = "https://supabase.co";
+const SB_URL = "https://edusavoire-api.nguessanpierremarie7.workers.dev";
 const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRjc2tvdHliZHFpcmlveHd5d3VsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5ODY4MjUsImV4cCI6MjExMTU2MjgyNX0.63Wp6Uvv5kB6khIOYJRattRT18Jy9WdQzjlByJ00DbA";
 
 async function envoyerCodeEmail(email) {
