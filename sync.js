@@ -248,3 +248,31 @@ connexionRapide = async function() {
         if (btnLogin) { btnLogin.innerText = "Se connecter"; btnLogin.disabled = false; }
     }
 };
+
+
+/* === RESTAURATION DE LA BARRE PROFIL ÉLÈVE (PHOTO + NOM + SOLDE + DÉPÔT) === */
+function afficherBarreEleve(nomPublic, classe, solde) {
+    const top = document.getElementById("topActions");
+    if (!top) return;
+    const avatarHtml = typeof renduAvatar === "function" 
+        ? renduAvatar(nomPublic, typeof photoUserUpload !== "undefined" ? photoUserUpload : null, "sm")
+        : `<div style="width:28px;height:28px;border-radius:50%;background:#4f46e5;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:12px;">${nomPublic.charAt(0)}</div>`;
+    
+    top.innerHTML = `
+        <div onclick="ouvrirProfilEleve()" style="display:flex;align-items:center;gap:6px;cursor:pointer;padding:4px 8px;border-radius:8px;background:#f1f5f9;font-size:12px;">
+            ${avatarHtml}
+            <strong>${nomPublic} (${classe})</strong>
+        </div>
+        <span style="font-weight:700;color:#4f46e5;font-size:12px;">Solde : <span id="topSoldeEleve">${solde}</span> F</span>
+        <button class="btn btn-primary" style="padding:6px 10px;font-size:12px;" onclick="ouvrirModal('modalDepotEleve')">+ Dépôt</button>
+    `;
+}
+
+// Mise à jour automatique lors de l'inscription et de la connexion
+const oldChargerPlat = chargerPlateformeOfficielle;
+chargerPlateformeOfficielle = function() {
+    if (infoEleveCourant && infoEleveCourant.nom) {
+        afficherBarreEleve(infoEleveCourant.nom, infoEleveCourant.classe || "Élève", soldeEleve);
+    }
+    if (typeof oldChargerPlat === "function") oldChargerPlat();
+};
