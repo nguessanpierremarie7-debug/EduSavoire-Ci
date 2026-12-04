@@ -1,3 +1,53 @@
+/* === VALIDATION PAR EMAIL (CODE 6 CHIFFRES) POUR LES PROFESSEURS AUSSI === */
+const oldAfficherEtapeProf = afficherEtapeProf;
+afficherEtapeProf = function(etape) {
+    oldAfficherEtapeProf(etape);
+    if (etape === 4) {
+        const box = document.getElementById("formProfSteps");
+        if (box && !document.getElementById("profEmailOtp")) {
+            const div = document.createElement("div");
+            div.style.marginTop = "10px";
+            div.innerHTML = `
+                <input type="email" id="profEmailOtp" placeholder="Votre adresse Email officielle (ex: prof@gmail.com)" required>
+                <div id="zoneOtpProf" style="display:none;margin-top:6px;">
+                    <input type="text" id="profCodeOtp" placeholder="Code à 6 chiffres reçu dans votre Email" maxlength="6">
+                </div>
+                <button type="button" class="btn btn-primary" id="btnOtpProf" onclick="lancerVerificationProfEmail()" style="width:100%;margin-bottom:8px;">Recevoir mon code de vérification par Email</button>
+            `;
+            box.prepend(div);
+        }
+    }
+};
+
+let otpEnvoyeProf = false;
+async function lancerVerificationProfEmail() {
+    const email = document.getElementById("profEmailOtp").value.trim().toLowerCase();
+    const btn = document.getElementById("btnOtpProf");
+    if (!email || !email.includes("@")) return alert("Entrez une adresse Email valide.");
+    try {
+        if (!otpEnvoyeProf) {
+            btn.innerText = "Envoi du code...";
+            btn.disabled = true;
+            await envoyerCodeEmail(email);
+            otpEnvoyeProf = true;
+            document.getElementById("zoneOtpProf").style.display = "block";
+            btn.innerText = "Valider le code Email";
+            btn.disabled = false;
+            alert("📩 Code à 6 chiffres envoyé à " + email + " !");
+        } else {
+            const code = document.getElementById("profCodeOtp").value.trim();
+            await verifierCodeEmail(email, code);
+            profDraft.tel = email;
+            btn.innerText = "✅ Email vérifié ! Cliquez sur Terminer ci-dessous";
+            btn.style.background = "#10b981";
+        }
+    } catch (e) {
+        btn.disabled = false;
+        alert("❌ " + e.message);
+    }
+}
+
+
 /* === EDUSAVOIR CI : AUTH EMAIL + CONNEXION RÉELLE + TABLE UTILISATEURS === */
 const SB_URL = "https://edusavoire-api.nguessanpierremarie7.workers.dev";
 const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRjc2tvdHliZHFpcmlveHd5d3VsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5ODY4MjUsImV4cCI6MjExMTU2MjgyNX0.63Wp6Uvv5kB6khIOYJRattRT18Jy9WdQzjlByJ00DbA";
