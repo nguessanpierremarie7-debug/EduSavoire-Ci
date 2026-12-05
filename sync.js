@@ -261,3 +261,148 @@ window.addEventListener("load", function() {
         try { ouvrirSessionExacte(JSON.parse(saved)); } catch (e) {}
     }
 });
+
+
+/* === BLOC 3 : INSCRIPTION PROF 100% EMAIL + COURS/LIVES SUPABASE + SÉPARATION === */
+
+// 1. Inscription Professeur / Formateur 100% par Email (supprime le SMS)
+let otpEnvoyeProf = false;
+if (typeof afficherEtapeProf === "function") {
+    const oldProfEtape = afficherEtapeProf;
+    window.afficherEtapeProf = function(etape) {
+        oldProfEtape(etape);
+        if (etape === 4) {
+            otpEnvoyeProf = false;
+            const box = document.getElementById("formProfSteps");
+            if (box) {
+                box.innerHTML = [
+                    '<h3>Étape 4/4 : Pièce d\'identité & Sécurité Email</h3>',
+                    '<p style="font-size:12px;color:#64748b;">Validation 100% par Email (aucun SMS requis).</p>',
+                    '<div style="font-size:12px;font-weight:700;margin-bottom:4px;">1. Photo/Scan CNI ou Passeport :</div>',
+                    '<input type="file" id="pScanCNI" accept="image/*,.pdf" required>',
+                    '<div style="font-size:12px;font-weight:700;margin-bottom:4px;">2. Votre Email & Mot de passe :</div>',
+                    '<input type="email" id="pEmail" placeholder="Votre adresse Email (ex: prof@gmail.com)" required>',
+                    '<input type="password" id="pPass" placeholder="Créer un mot de passe (6 caractères min)" required>',
+                    '<div id="zoneOtpProf" style="display:none;margin-top:8px;"><input type="tel" id="pOtpCode" placeholder="Code à 6 chiffres reçu par email" maxlength="6"></div>',
+                    '<button type="button" class="btn btn-primary" id="btnOtpProf" onclick="lancerInscriptionEmailProf()">Recevoir mon code par Email</button>'
+                ].join("");
+            }
+        }
+    };
+}
+
+if (typeof validerEtapeProf === "function") {
+    const oldValiderProf = validerEtapeProf;
+    window.validerEtapeProf = function(etape) {
+        if (etape === 4) { lancerInscriptionEmailProf(); return; }
+        oldValiderProf(etape);
+    };
+}
+
+window.lancerInscriptionEmailProf = async function() {
+    const scanEl = document.getElementById("pScanCNI");
+    const scan = scanEl ? scanEl.files : null;
+    const email = document.getElementById("pEmail") ? document.getElementById("pEmail").value.trim().toLowerCase() : "";
+    const pass = document.getElementById("pPass") ? document.getElementById("pPass").value.trim() : "";
+    const btn = document.getElementById("btnOtpProf");
+    if (!scan || scan.length === 0) return alert("Sélectionnez d'abord votre pièce d'identité (CNI).");
+    if (!email || !email.includes("@")) return alert("Entrez une adresse Email valide.");
+    if (pass.length < 6) return alert("Mot de passe : 6 caractères minimum.");
+
+    try {
+        if (!otpEnvoyeProf) {
+            btn.innerText = "Envoi du code..."; btn.disabled = true;
+            await envoyerCodeEmail(email);
+            otpEnvoyeProf = true;
+            document.getElementById("zoneOtpProf").style.display = "block";
+            btn.innerText = "Valider le code & Ouvrir Espace Prof"; btn.disabled = false;
+            alert("📩 Code à 6 chiffres envoyé à " + email + " !");
+        } else {
+            const code = document.getElementById("pOtpCode").value;
+            btn.innerText = "Enregistrement Supabase..."; btn.disabled = true;
+            await verifierCodeEmail(email, code);
+
+            const donnees = {
+                role: (typeof profDraft !== "undefined" && profDraft.type) ? profDraft.type : "prof_academique",
+                nom: (typeof profDraft !== "undefined" && profDraft.nom) ? profDraft.nom : "Professeur",
+                prenom: (typeof profDraft !== "undefined" && profDraft.prenom) ? profDraft.prenom : "CI",
+                sexe: (typeof profDraft !== "undefined" && profDraft.sexe) ? profDraft.sexe : "M",
+                age: parseInt((typeof profDraft !== "undefined" && profDraft.age) ? profDraft.age : "25", 10),
+                pays: "Côte d'Ivoire",
+                ville: (typeof profDraft !== "undefined" && profDraft.ville) ? profDraft.ville : "Abidjan",
+                telephone: email,
+                classe_filiere: (typeof profDraft !== "undefined" && profDraft.cursus) ? profDraft.cursus : "Toutes classes",
+                bio: (typeof profDraft !== "undefined" && profDraft.bio) ? profDraft.bio : "Enseignant certifié EduSavoir CI",
+                cni_verifiee: true, solde: 0, statut: "actif"
+            };
+            await sauvegarderDB("utilisateurs", donnees, "telephone");
+            localStorage.setItem("edusavoir_session", JSON.stringify(donnees));
+            ouvrirSessionExacte(donnees);
+        }
+    } catch (e) {
+        btn.disabled = false;
+        btn.innerText = otpEnvoyeProf ? "Valider le code & Ouvrir Espace Prof" : "Recevoir mon code par Email";
+        alert("❌ " + e.message);
+    }
+};
+
+// 2. Sauvegarde réelle des Cours publiés & Lives lancés dans Supabase
+if (typeof publierCoursIA === "function") {
+    const oldPublierCours = publierCoursIA;
+    window.publierCoursIA = async function() {
+        const titre = document.getElementById("cTitre") ? document.getElementById("cTitre").value : "Cours EduSavoir CI";
+        const matiere = document.getElementById("cMatiere") ? document.getElementById("cMatiere").value : "Général";
+        const niveau = document.getElementById("cNiveau") ? document.getElementById("cNiveau").value : "Toutes classes";
+        const prix = parseInt(document.getElementById("cPrix") ? document.getElementById("cPrix").value : "1000", 10);
+        const contenu = document.getElementById("cApercuIA") ? document.getElementById("cApercuIA").innerText : "";
+
+        await sauvegarderDB("cours", {
+            prof_nom: typeof nomUserCourant !== "undefined" ? nomUserCourant : "Professeur CI",
+            titre: titre, matiere: matiere, classe: niveau, prix: prix, contenu: contenu
+        });
+        oldPublierCours();
+        if (typeof allerEcran === "function") allerEcran("ecranDashboardProf");
+    };
+}
+
+if (typeof lancerLiveStudio === "function") {
+    const oldLancerLive = lancerLiveStudio;
+    window.lancerLiveStudio = async function() {
+        const titre = document.getElementById("liveTitre") ? document.getElementById("liveTitre").value : "Cours en Direct";
+        const matiere = document.getElementById("liveMatiere") ? document.getElementById("liveMatiere").value : "Général";
+        const prix = parseInt(document.getElementById("livePrix") ? document.getElementById("livePrix").value : "1000", 10);
+
+        await sauvegarderDB("lives", {
+            prof_nom: typeof nomUserCourant !== "undefined" ? nomUserCourant : "Professeur CI",
+            titre: titre, matiere: matiere, prix: prix, statut: "en_direct"
+        });
+        oldLancerLive();
+    };
+}
+
+// 3. Séparation stricte gridLives vs gridProfs + Filtre par classe pour l'élève
+function appliquerDisciplineGrid() {
+    const estProf = (typeof infoEleveCourant !== "undefined" && infoEleveCourant && infoEleveCourant.classe === "TOUTES_CLASSES");
+    const classeEleve = (typeof infoEleveCourant !== "undefined" && infoEleveCourant && infoEleveCourant.classe) ? infoEleveCourant.classe.toLowerCase() : "";
+    const gLives = document.getElementById("gridLives");
+    const gProfs = document.getElementById("gridProfs");
+
+    if (gLives) {
+        Array.from(gLives.children).forEach(function(card) {
+            const html = card.innerHTML.toLowerCase();
+            const estLive = html.includes("direct") || html.includes("aperçu") || html.includes("rejoindre");
+            const okClasse = estProf || !classeEleve || html.includes(classeEleve) || html.includes("social") || html.includes("toutes");
+            card.style.display = (estLive && okClasse) ? "" : "none";
+        });
+    }
+    if (gProfs) {
+        Array.from(gProfs.children).forEach(function(card) {
+            const html = card.innerHTML.toLowerCase();
+            const estLive = html.includes("● en direct") || html.includes("aperçu 15s");
+            const okClasse = estProf || !classeEleve || html.includes(classeEleve) || html.includes("social") || html.includes("toutes");
+            card.style.display = (!estLive && okClasse) ? "" : "none";
+        });
+    }
+}
+
+document.addEventListener("click", function() { setTimeout(appliquerDisciplineGrid, 80); });
