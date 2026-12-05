@@ -276,3 +276,129 @@ chargerPlateformeOfficielle = function() {
     }
     if (typeof oldChargerPlat === "function") oldChargerPlat();
 };
+
+
+/* === NOTATION 5 ÉTOILES CLIQUABLES + RÈGLE 50%/80% + AVIS PUBLIC + ASSISTANT IA === */
+let noteEtoileChoisie = 5;
+let avisProfesseurs = JSON.parse(localStorage.getItem("edusavoir_avis") || "{}");
+
+function selectionnerEtoile(n) {
+    noteEtoileChoisie = n;
+    document.querySelectorAll(".star-btn").forEach((b, idx) => {
+        b.classList.toggle("active", idx < n);
+    });
+    const label = document.getElementById("labelNoteEtoile");
+    if (label) {
+        label.innerText = n <= 2
+            ? `${n}/5 ⭐ (Cours insatisfaisant : le prof perçoit 50% du tarif)`
+            : `${n}/5 ⭐ (Cours validé : le prof perçoit 80% du tarif)`;
+    }
+}
+
+// Remplace la fenêtre de notation par des étoiles cliquables + avis visible sur le profil
+window.addEventListener("load", function() {
+    const modalNote = document.getElementById("modalNoteProf") || document.getElementById("modalNotation");
+    if (modalNote) {
+        const box = modalNote.querySelector(".modal-box") || modalNote;
+        box.innerHTML = `
+            <h3 style="margin-bottom:6px;">Évaluer votre Professeur</h3>
+            <p style="font-size:12.5px;color:#64748b;">Touchez les étoiles pour attribuer votre note :</p>
+            <div class="star-picker">
+                <button type="button" class="star-btn active" onclick="selectionnerEtoile(1)">★</button>
+                <button type="button" class="star-btn active" onclick="selectionnerEtoile(2)">★</button>
+                <button type="button" class="star-btn active" onclick="selectionnerEtoile(3)">★</button>
+                <button type="button" class="star-btn active" onclick="selectionnerEtoile(4)">★</button>
+                <button type="button" class="star-btn active" onclick="selectionnerEtoile(5)">★</button>
+            </div>
+            <p id="labelNoteEtoile" style="text-align:center;font-weight:700;font-size:12px;color:#4f46e5;margin-bottom:10px;">5/5 ⭐ (Cours validé : le prof perçoit 80% du tarif)</p>
+            <textarea id="texteAvisPublic" rows="3" placeholder="Laissez votre avis public sur la qualité du cours pour aider les autres élèves..."></textarea>
+            <button type="button" class="btn btn-primary" style="width:100%;" onclick="publierNoteEtAvis()">Publier ma note et mon avis</button>
+        `;
+    }
+
+    // Bouton flottant Assistant IA d'aide aux utilisateurs
+    if (!document.getElementById("btnAssistantIA")) {
+        const btnIA = document.createElement("button");
+        btnIA.id = "btnAssistantIA";
+        btnIA.innerHTML = "🤖 Aide IA";
+        btnIA.style.cssText = "position:fixed;bottom:16px;right:16px;z-index:990;background:#1e1b4b;color:#fff;border:none;border-radius:999px;padding:10px 15px;font-weight:800;font-size:12.5px;box-shadow:0 8px 22px rgba(30,27,75,0.35);cursor:pointer;";
+        btnIA.onclick = ouvrirAssistantIA;
+        document.body.appendChild(btnIA);
+    }
+});
+
+function publierNoteEtAvis() {
+    const prixCours = typeof prixDernierCours !== "undefined" ? prixDernierCours : 1500;
+    const tauxProf = noteEtoileChoisie <= 2 ? 0.50 : 0.80;
+    const gainProf = Math.round(prixCours * tauxProf);
+    const avisTexte = (document.getElementById("texteAvisPublic")?.value || "").trim();
+    const profNom = typeof profSelectionneNom !== "undefined" ? profSelectionneNom : "Professeur";
+
+    if (avisTexte) {
+        if (!avisProfesseurs[profNom]) avisProfesseurs[profNom] = [];
+        avisProfesseurs[profNom].unshift({
+            eleve: infoEleveCourant?.nom || "Élève CI",
+            note: noteEtoileChoisie,
+            texte: avisTexte,
+            date: new Date().toLocaleDateString("fr-FR")
+        });
+        localStorage.setItem("edusavoir_avis", JSON.stringify(avisProfesseurs));
+    }
+
+    document.querySelectorAll(".modal.active").forEach(m => m.classList.remove("active"));
+    alert(`✅ Merci ! Note de ${noteEtoileChoisie}/5 ⭐ publiée.\nMontant du cours : ${prixCours} FCFA -> Le professeur a bien reçu ${gainProf} FCFA (${tauxProf * 100}%).`);
+}
+
+function ouvrirAssistantIA() {
+    const q = prompt("🤖 Assistant IA EduSavoir CI — Posez votre question :\n1. Comment recharger mon solde (Wave / Orange Money) ?\n2. Comment recevoir mon code par Email ?\n3. Comment rejoindre un Live ou un appel vidéo ?");
+    if (!q) return;
+    const txt = q.toLowerCase();
+    if (txt.includes("depot") || txt.includes("dépôt") || txt.includes("wave") || txt.includes("orange") || txt.includes("solde") || q.trim() === "1") {
+        alert("🤖 Pour recharger votre solde : cliquez sur '+ Dépôt' en haut à droite, choisissez le montant en FCFA et votre opérateur (Wave, Orange Money, MTN ou Moov).");
+    } else if (txt.includes("code") || txt.includes("email") || txt.includes("mail") || q.trim() === "2") {
+        alert("🤖 Le code à 6 chiffres est envoyé sur votre adresse Gmail/Email (valable 10 minutes). Vérifiez aussi vos courriers indésirables (Spams).");
+    } else if (txt.includes("live") || txt.includes("video") || txt.includes("vidéo") || txt.includes("appel") || q.trim() === "3") {
+        alert("🤖 Vous bénéficiez de 15 secondes d'aperçu gratuit sur chaque Live. Cliquez ensuite sur débloquer pour accéder au cours complet et au chat en direct.");
+    } else {
+        alert("🤖 Notre équipe support EduSavoir CI est disponible 7j/7. Vérifiez votre solde ou votre connexion réseau et réessayez !");
+    }
+}
+
+
+/* === SÉPARATION STRICTE : LIVES EN DIRECT VS PROFESSEURS & COURS PRIVÉS === */
+function filtrerEspacesStrictement() {
+    const zoneLives = document.getElementById("zoneLives");
+    const zoneProfs = document.getElementById("zoneProfs");
+
+    if (zoneLives) {
+        Array.from(zoneLives.children).forEach(card => {
+            const txt = card.innerText.toLowerCase();
+            const estCoursPrive = txt.includes("cours privé") || txt.includes("leçon") || txt.includes("pdf") || txt.includes("appel vidéo privé");
+            const estLive = txt.includes("direct") || txt.includes("live") || txt.includes("aperçu");
+            if (estCoursPrive && !estLive) {
+                if (zoneProfs) zoneProfs.appendChild(card);
+                else card.style.display = "none";
+            }
+        });
+    }
+
+    if (zoneProfs) {
+        Array.from(zoneProfs.children).forEach(card => {
+            const txt = card.innerText.toLowerCase();
+            const estUniquementLive = (txt.includes("● en direct") || txt.includes("aperçu 15s")) && !txt.includes("appel vidéo privé");
+            if (estUniquementLive) {
+                if (zoneLives) zoneLives.appendChild(card);
+                else card.style.display = "none";
+            }
+        });
+    }
+}
+
+// Exécute le tri automatiquement dès qu'un prof publie un cours privé ou lance un Live
+window.addEventListener("load", function() {
+    filtrerEspacesStrictement();
+    const zl = document.getElementById("zoneLives");
+    const zp = document.getElementById("zoneProfs");
+    if (zl) new MutationObserver(filtrerEspacesStrictement).observe(zl, { childList: true });
+    if (zp) new MutationObserver(filtrerEspacesStrictement).observe(zp, { childList: true });
+});

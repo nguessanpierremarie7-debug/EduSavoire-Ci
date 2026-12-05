@@ -243,3 +243,56 @@ header {
         margin-top: auto !important;
     }
 }
+
+
+/* === CORRECTIF IPHONE : ANTI-ZOOM CLAVIER + ESPACEMENT BARRE DU HAUT === */
+@media (max-width: 768px) {
+    /* Empêche Safari iPhone de zoomer quand on clique dans le chat ou un champ */
+    input, textarea, select {
+        font-size: 16px !important;
+    }
+
+    /* Aère la barre du haut (Logo, Profil Élève, Solde, + Dépôt) */
+    header {
+        padding: 10px 10px !important;
+        gap: 8px !important;
+        flex-wrap: wrap !important;
+    }
+    header .logo {
+        font-size: 16px !important;
+    }
+    #topActions {
+        gap: 6px !important;
+        flex-wrap: wrap !important;
+        justify-content: flex-end !important;
+    }
+    #topActions > div {
+        padding: 4px 6px !important;
+        font-size: 11px !important;
+    }
+    #topActions button {
+        padding: 5px 9px !important;
+        font-size: 11px !important;
+    }
+}
+
+/* Style des 5 étoiles cliquables façon jeu vidéo */
+.star-picker {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin: 10px 0;
+}
+.star-btn {
+    font-size: 30px !important;
+    background: transparent !important;
+    border: none !important;
+    padding: 2px 4px !important;
+    color: #cbd5e1;
+    cursor: pointer;
+    transition: transform 0.15s ease, color 0.15s ease;
+}
+.star-btn.active {
+    color: #f59e0b !important;
+    transform: scale(1.15);
+}
