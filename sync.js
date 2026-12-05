@@ -1,8 +1,7 @@
-/* === EDUSAVOIR CI : 100% VERIFICATION PAR EMAIL (ÉLÈVE, PROF, RETRAIT) === */
+/* === EDUSAVOIR CI — SYNC.JS COMPLET (PARTIE 1/2) === */
 const SB_URL = "https://edusavoire-api.nguessanpierremarie7" + ".workers.dev";
 const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRjc2tvdHliZHFpcmlveHd5d3VsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5ODY4MjUsImV4cCI6MjExMTU2MjgyNX0.63Wp6Uvv5kB6khIOYJRattRT18Jy9WdQzjlByJ00DbA";
 
-// 1. Envoi et vérification réelle du code à 6 chiffres par Email
 async function envoyerCodeEmail(email) {
     const res = await fetch(`${SB_URL}/auth/v1/otp`, {
         method: "POST",
@@ -16,7 +15,7 @@ async function envoyerCodeEmail(email) {
 }
 
 async function verifierCodeEmail(email, codeBrut) {
-    const codePropre = String(codeBrut).replace(/\D/g, ""); // Garde uniquement les 6 chiffres
+    const codePropre = String(codeBrut).replace(/\D/g, "");
     const types = ["signup", "magiclink", "email"];
     let dernierErr = "Code invalide ou expiré";
     for (const t of types) {
@@ -32,7 +31,6 @@ async function verifierCodeEmail(email, codeBrut) {
     throw new Error(dernierErr);
 }
 
-// 2. Sauvegarde dans la table utilisateurs de Supabase
 async function sauvegarderUtilisateurDB(donnees) {
     const res = await fetch(`${SB_URL}/rest/v1/utilisateurs?on_conflict=telephone`, {
         method: "POST",
@@ -52,7 +50,79 @@ async function sauvegarderUtilisateurDB(donnees) {
     return true;
 }
 
-// 3. INSCRIPTION ÉLÈVE : Étape 3 100% par Email + Mot de passe + Code 6 chiffres
+function enregistrerHistoriqueEleve(typeAction, titre, montant) {
+    const hist = JSON.parse(localStorage.getItem("edusavoir_hist_eleve") || "[]");
+    hist.unshift({
+        type: typeAction,
+        titre: titre,
+        montant: montant,
+        date: new Date().toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
+    });
+    localStorage.setItem("edusavoir_hist_eleve", JSON.stringify(hist.slice(0, 30)));
+}
+
+function ouvrirTableauDeBordEleve() {
+    let mod = document.getElementById("modalDashboardElevePro");
+    if (!mod) {
+        mod = document.createElement("div");
+        mod.id = "modalDashboardElevePro";
+        mod.className = "modal";
+        document.body.appendChild(mod);
+    }
+    const hist = JSON.parse(localStorage.getItem("edusavoir_hist_eleve") || "[]");
+    const nom = infoEleveCourant?.nom || "Élève CI";
+    const classe = infoEleveCourant?.classe || "Terminale";
+    const email = infoEleveCourant?.tel || "";
+
+    const lignesHist = hist.length > 0
+        ? hist.map(h => `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:#f8fafc;border-radius:10px;margin-bottom:6px;font-size:12px;">
+            <div><strong>${h.titre}</strong><br><span style="color:#64748b;font-size:11px;">${h.type} • ${h.date}</span></div>
+            <span style="font-weight:800;color:${h.type === "Dépôt" ? "#10b981" : "#4f46e5"};">${h.type === "Dépôt" ? "+" : "-"}${h.montant} F</span>
+        </div>`).join("")
+        : `<p style="font-size:12px;color:#64748b;text-align:center;padding:12px;">Aucune activité enregistrée pour le moment.</p>`;
+
+    mod.innerHTML = `
+        <div class="modal-box" style="max-width:440px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                <h3 style="margin:0;">🎓 Mon Espace & Historique</h3>
+                <button type="button" onclick="document.getElementById('modalDashboardElevePro').classList.remove('active')" style="background:#f1f5f9;padding:6px 10px;border-radius:8px;font-weight:800;">✕</button>
+            </div>
+            <div style="background:linear-gradient(135deg,#1e1b4b,#4f46e5);color:#fff;padding:14px;border-radius:16px;margin-bottom:12px;">
+                <div style="font-size:15px;font-weight:800;">${nom} (${classe})</div>
+                <div style="font-size:11.5px;opacity:0.85;margin-bottom:8px;">${email}</div>
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <div><span style="font-size:11px;opacity:0.8;">Solde disponible</span><div style="font-size:20px;font-weight:900;">${soldeEleve} FCFA</div></div>
+                    <button type="button" onclick="document.getElementById('modalDashboardElevePro').classList.remove('active');ouvrirModal('modalDepotEleve');" style="background:#facc15;color:#1e1b4b;border:none;padding:8px 12px;border-radius:10px;font-weight:800;font-size:12px;">+ Recharger</button>
+                </div>
+            </div>
+            <h4 style="font-size:13px;margin:8px 0;">📜 Historique de mes cours, Lives et dépôts</h4>
+            <div style="max-height:210px;overflow-y:auto;margin-bottom:12px;">${lignesHist}</div>
+            <button type="button" onclick="localStorage.removeItem('edusavoir_session');location.reload();" style="width:100%;background:#fee2e2;color:#dc2626;border:none;padding:10px;border-radius:10px;font-weight:700;font-size:12.5px;">Se déconnecter de mon compte</button>
+        </div>
+    `;
+    mod.classList.add("active");
+}
+
+function afficherBarreEleve(nomPublic, classe, solde) {
+    const top = document.getElementById("topActions");
+    if (!top) return;
+    const avatarHtml = typeof renduAvatar === "function"
+        ? renduAvatar(nomPublic, typeof photoUserUpload !== "undefined" ? photoUserUpload : null, "sm")
+        : `<div style="width:28px;height:28px;border-radius:50%;background:#4f46e5;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:12px;">${nomPublic.charAt(0)}</div>`;
+
+    top.innerHTML = `
+        <div onclick="ouvrirTableauDeBordEleve()" title="Ouvrir mon tableau de bord" style="display:flex;align-items:center;gap:6px;cursor:pointer;padding:4px 8px;border-radius:8px;background:#eef2ff;border:1px solid #c7d2fe;font-size:12px;">
+            ${avatarHtml}
+            <strong>${nomPublic} (${classe})</strong>
+        </div>
+        <span style="font-weight:700;color:#4f46e5;font-size:12px;">Solde : <span id="topSoldeEleve">${solde}</span> F</span>
+        <button class="btn btn-primary" style="padding:6px 10px;font-size:12px;" onclick="ouvrirModal('modalDepotEleve')">+ Dépôt</button>
+    `;
+}
+
+
+/* === EDUSAVOIR CI — SYNC.JS COMPLET (PARTIE 2/2) === */
+let otpEnvoyeEleve = false;
 const oldAfficherEtapeEleve = afficherEtapeEleve;
 afficherEtapeEleve = function(etape) {
     oldAfficherEtapeEleve(etape);
@@ -72,7 +142,6 @@ afficherEtapeEleve = function(etape) {
     }
 };
 
-let otpEnvoyeEleve = false;
 async function lancerInscriptionEmailEleve() {
     const email = document.getElementById("elEmail").value.trim().toLowerCase();
     const pass = document.getElementById("elPass").value.trim();
@@ -98,15 +167,19 @@ async function lancerInscriptionEmailEleve() {
             btn.disabled = true;
             await verifierCodeEmail(email, code);
 
-            const ok = await sauvegarderUtilisateurDB({
+            const donnees = {
                 role: "eleve", nom: eleveDraft.nom, prenom: eleveDraft.prenom,
                 ville: eleveDraft.ville || "Abidjan", telephone: email,
                 classe_filiere: eleveDraft.classe, solde: soldeEleve, statut: "actif"
-            });
+            };
+            const ok = await sauvegarderUtilisateurDB(donnees);
 
             if (ok) {
+                localStorage.setItem("edusavoir_session", JSON.stringify(donnees));
                 const nomPublic = `${eleveDraft.prenom} ${eleveDraft.nom.charAt(0).toUpperCase()}.`;
                 infoEleveCourant = { nom: nomPublic, tel: email, classe: eleveDraft.classe };
+                enregistrerHistoriqueEleve("Bonus Bienvenue", "Inscription EduSavoir CI", soldeEleve);
+                afficherBarreEleve(nomPublic, eleveDraft.classe, soldeEleve);
                 chargerPlateformeOfficielle();
                 allerEcran("ecranOfficiel");
             }
@@ -118,7 +191,7 @@ async function lancerInscriptionEmailEleve() {
     }
 }
 
-// 4. INSCRIPTION PROFESSEUR / FORMATEUR : Remplace le SMS par Email + Mot de passe + Code 6 chiffres + CNI
+let otpEnvoyeProf = false;
 const oldAfficherEtapeProf = afficherEtapeProf;
 afficherEtapeProf = function(etape) {
     oldAfficherEtapeProf(etape);
@@ -129,9 +202,9 @@ afficherEtapeProf = function(etape) {
             box.innerHTML = `
                 <h3>Étape 4/4 : Pièce d'identité & Sécurité Email</h3>
                 <p style="font-size:12px;color:#64748b;">Téléchargez votre CNI et validez votre compte par code Email (aucun SMS).</p>
-                <label style="font-size:12px;font-weight:700;">1. Photo ou Scan de votre CNI / Passeport :</label>
+                <div style="font-size:12px;font-weight:700;margin-bottom:4px;">1. Photo ou Scan de votre CNI / Passeport :</div>
                 <input type="file" id="pScanCNI" accept="image/*,.pdf" required>
-                <label style="font-size:12px;font-weight:700;">2. Votre adresse Email & Mot de passe :</label>
+                <div style="font-size:12px;font-weight:700;margin-bottom:4px;">2. Votre adresse Email & Mot de passe :</div>
                 <input type="email" id="pEmail" placeholder="Votre adresse Email (ex: prof@gmail.com)" required>
                 <input type="password" id="pPass" placeholder="Créer un mot de passe (6 caractères min)" required>
                 <div id="zoneOtpProf" style="display:none;margin-top:8px;">
@@ -143,7 +216,6 @@ afficherEtapeProf = function(etape) {
     }
 };
 
-let otpEnvoyeProf = false;
 async function lancerInscriptionEmailProf() {
     const scan = document.getElementById("pScanCNI")?.files;
     const email = document.getElementById("pEmail").value.trim().toLowerCase();
@@ -172,16 +244,18 @@ async function lancerInscriptionEmailProf() {
             await verifierCodeEmail(email, code);
 
             profDraft.tel = email;
-            const ok = await sauvegarderUtilisateurDB({
+            const donnees = {
                 role: profDraft.type || "prof_academique",
                 nom: profDraft.nom, prenom: profDraft.prenom,
                 sexe: profDraft.sexe || "M", age: profDraft.age || 25,
                 pays: profDraft.pays || "Côte d'Ivoire", ville: profDraft.ville || "Abidjan",
                 telephone: email, bio: profDraft.bio || "Enseignant certifié EduSavoir CI",
                 cni_verifiee: true, statut: "actif"
-            });
+            };
+            const ok = await sauvegarderUtilisateurDB(donnees);
 
             if (ok) {
+                localStorage.setItem("edusavoir_session", JSON.stringify(donnees));
                 nomUserCourant = `${profDraft.prenom} ${profDraft.nom.charAt(0).toUpperCase()}.`;
                 soldeProf = 0;
                 document.getElementById("dashProfTitre").innerText = nomUserCourant;
@@ -196,7 +270,6 @@ async function lancerInscriptionEmailProf() {
     }
 }
 
-// 5. SÉCURITÉ RETRAIT MOBILE MONEY : Code à 6 chiffres par Email (aucun SMS)
 const oldConfirmerRetrait = confirmerRetrait;
 confirmerRetrait = async function() {
     const email = (infoEleveCourant?.tel?.includes("@") ? infoEleveCourant.tel : profDraft?.tel) || prompt("Entrez l'adresse Email de votre compte pour recevoir le code de retrait :");
@@ -212,7 +285,6 @@ confirmerRetrait = async function() {
     }
 };
 
-// 6. CONNEXION RAPIDE PAR EMAIL (Élève ou Professeur)
 connexionRapide = async function() {
     const email = document.getElementById("loginUser").value.trim().toLowerCase();
     if (!email || !email.includes("@")) return alert("Entrez votre adresse Email inscrite.");
@@ -225,23 +297,13 @@ connexionRapide = async function() {
             headers: { "apikey": SB_KEY, "Authorization": `Bearer ${SB_KEY}` }
         });
         const rows = await res.json();
-        const u = rows && rows[0];
+        const u = rows && rows.at(0);
         if (!u) return alert("Aucun compte trouvé avec cet email. Veuillez finaliser votre inscription.");
         if (u.statut === "banni") return alert("⛔ Ce compte est banni par la Direction Générale.");
 
+        localStorage.setItem("edusavoir_session", JSON.stringify(u));
         fermerModal("modalConnexion");
-        nomUserCourant = `${u.prenom} ${u.nom.charAt(0)}.`;
-        if (u.role === "eleve") {
-            soldeEleve = u.solde || 2000;
-            infoEleveCourant = { nom: nomUserCourant, tel: u.telephone, classe: u.classe_filiere || "Terminale" };
-            chargerPlateformeOfficielle();
-            allerEcran("ecranOfficiel");
-        } else {
-            soldeProf = u.solde || 0;
-            document.getElementById("dashProfTitre").innerText = nomUserCourant;
-            document.getElementById("soldeProfVal").innerText = soldeProf + " FCFA";
-            allerEcran("ecranDashboardProf");
-        }
+        ouvrirSessionUtilisateur(u);
     } catch (e) {
         alert("❌ Erreur de connexion : " + e.message);
     } finally {
@@ -249,43 +311,64 @@ connexionRapide = async function() {
     }
 };
 
-
-/* === RESTAURATION DE LA BARRE PROFIL ÉLÈVE (PHOTO + NOM + SOLDE + DÉPÔT) === */
-function afficherBarreEleve(nomPublic, classe, solde) {
-    const top = document.getElementById("topActions");
-    if (!top) return;
-    const avatarHtml = typeof renduAvatar === "function" 
-        ? renduAvatar(nomPublic, typeof photoUserUpload !== "undefined" ? photoUserUpload : null, "sm")
-        : `<div style="width:28px;height:28px;border-radius:50%;background:#4f46e5;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:12px;">${nomPublic.charAt(0)}</div>`;
-    
-    top.innerHTML = `
-        <div onclick="ouvrirProfilEleve()" style="display:flex;align-items:center;gap:6px;cursor:pointer;padding:4px 8px;border-radius:8px;background:#f1f5f9;font-size:12px;">
-            ${avatarHtml}
-            <strong>${nomPublic} (${classe})</strong>
-        </div>
-        <span style="font-weight:700;color:#4f46e5;font-size:12px;">Solde : <span id="topSoldeEleve">${solde}</span> F</span>
-        <button class="btn btn-primary" style="padding:6px 10px;font-size:12px;" onclick="ouvrirModal('modalDepotEleve')">+ Dépôt</button>
-    `;
+function ouvrirSessionUtilisateur(u) {
+    nomUserCourant = `${u.prenom} ${u.nom.charAt(0)}.`;
+    if (u.role === "eleve") {
+        soldeEleve = u.solde || 2000;
+        infoEleveCourant = { nom: nomUserCourant, tel: u.telephone, classe: u.classe_filiere || "Terminale" };
+        afficherBarreEleve(nomUserCourant, infoEleveCourant.classe, soldeEleve);
+        chargerPlateformeOfficielle();
+        allerEcran("ecranOfficiel");
+    } else {
+        soldeProf = u.solde || 0;
+        document.getElementById("dashProfTitre").innerText = nomUserCourant;
+        document.getElementById("soldeProfVal").innerText = soldeProf + " FCFA";
+        allerEcran("ecranDashboardProf");
+    }
 }
 
-// Mise à jour automatique lors de l'inscription et de la connexion
-const oldChargerPlat = chargerPlateformeOfficielle;
-chargerPlateformeOfficielle = function() {
-    if (infoEleveCourant && infoEleveCourant.nom) {
-        afficherBarreEleve(infoEleveCourant.nom, infoEleveCourant.classe || "Élève", soldeEleve);
+function appliquerDisciplineEtStatutProfs() {
+    const zoneLives = document.getElementById("zoneLives");
+    const zoneProfs = document.getElementById("zoneProfs");
+
+    if (zoneLives) {
+        Array.from(zoneLives.children).forEach(card => {
+            const html = card.innerHTML.toLowerCase();
+            const estUnLive = html.includes("en direct") || html.includes("rejoindre le live") || html.includes("aperçu");
+            const estUnCoursPrive = html.includes("cours privé") || html.includes("acheter la leçon") || html.includes("pdf") || html.includes("réserver une séance");
+            card.style.display = (!estUnLive || estUnCoursPrive) ? "none" : "flex";
+        });
     }
-    if (typeof oldChargerPlat === "function") oldChargerPlat();
-};
 
+    if (zoneProfs) {
+        Array.from(zoneProfs.children).forEach((card, idx) => {
+            const html = card.innerHTML.toLowerCase();
+            const estUnLive = html.includes("● en direct") || html.includes("rejoindre le live") || html.includes("aperçu 15s");
+            card.style.display = estUnLive ? "none" : "flex";
 
-/* === NOTATION 5 ÉTOILES CLIQUABLES + RÈGLE 50%/80% + AVIS PUBLIC + ASSISTANT IA === */
+            const avatar = card.querySelector("img, .avatar, [class*='avatar']");
+            if (avatar && !avatar.dataset.statutDone) {
+                avatar.dataset.statutDone = "1";
+                const estEnLigne = !html.includes("hors ligne") && (idx % 2 === 0 || html.includes("vérifié"));
+                avatar.style.border = estEnLigne ? "3px solid #10b981" : "3px solid #94a3b8";
+                avatar.style.boxShadow = estEnLigne ? "0 0 0 3px rgba(16,185,129,0.22)" : "none";
+                const tag = document.createElement("div");
+                tag.style.cssText = `font-size:10.5px;font-weight:800;margin-top:4px;color:${estEnLigne ? "#059669" : "#64748b"};`;
+                tag.innerHTML = estEnLigne ? "🟢 En ligne maintenant" : "⚪ Hors ligne";
+                avatar.parentNode.insertBefore(tag, avatar.nextSibling);
+            }
+        });
+    }
+}
+
 let noteEtoileChoisie = 5;
 let avisProfesseurs = JSON.parse(localStorage.getItem("edusavoir_avis") || "{}");
 
 function selectionnerEtoile(n) {
     noteEtoileChoisie = n;
     document.querySelectorAll(".star-btn").forEach((b, idx) => {
-        b.classList.toggle("active", idx < n);
+        b.style.color = idx < n ? "#f59e0b" : "#cbd5e1";
+        b.style.transform = idx < n ? "scale(1.15)" : "scale(1)";
     });
     const label = document.getElementById("labelNoteEtoile");
     if (label) {
@@ -295,38 +378,6 @@ function selectionnerEtoile(n) {
     }
 }
 
-// Remplace la fenêtre de notation par des étoiles cliquables + avis visible sur le profil
-window.addEventListener("load", function() {
-    const modalNote = document.getElementById("modalNoteProf") || document.getElementById("modalNotation");
-    if (modalNote) {
-        const box = modalNote.querySelector(".modal-box") || modalNote;
-        box.innerHTML = `
-            <h3 style="margin-bottom:6px;">Évaluer votre Professeur</h3>
-            <p style="font-size:12.5px;color:#64748b;">Touchez les étoiles pour attribuer votre note :</p>
-            <div class="star-picker">
-                <button type="button" class="star-btn active" onclick="selectionnerEtoile(1)">★</button>
-                <button type="button" class="star-btn active" onclick="selectionnerEtoile(2)">★</button>
-                <button type="button" class="star-btn active" onclick="selectionnerEtoile(3)">★</button>
-                <button type="button" class="star-btn active" onclick="selectionnerEtoile(4)">★</button>
-                <button type="button" class="star-btn active" onclick="selectionnerEtoile(5)">★</button>
-            </div>
-            <p id="labelNoteEtoile" style="text-align:center;font-weight:700;font-size:12px;color:#4f46e5;margin-bottom:10px;">5/5 ⭐ (Cours validé : le prof perçoit 80% du tarif)</p>
-            <textarea id="texteAvisPublic" rows="3" placeholder="Laissez votre avis public sur la qualité du cours pour aider les autres élèves..."></textarea>
-            <button type="button" class="btn btn-primary" style="width:100%;" onclick="publierNoteEtAvis()">Publier ma note et mon avis</button>
-        `;
-    }
-
-    // Bouton flottant Assistant IA d'aide aux utilisateurs
-    if (!document.getElementById("btnAssistantIA")) {
-        const btnIA = document.createElement("button");
-        btnIA.id = "btnAssistantIA";
-        btnIA.innerHTML = "🤖 Aide IA";
-        btnIA.style.cssText = "position:fixed;bottom:16px;right:16px;z-index:990;background:#1e1b4b;color:#fff;border:none;border-radius:999px;padding:10px 15px;font-weight:800;font-size:12.5px;box-shadow:0 8px 22px rgba(30,27,75,0.35);cursor:pointer;";
-        btnIA.onclick = ouvrirAssistantIA;
-        document.body.appendChild(btnIA);
-    }
-});
-
 function publierNoteEtAvis() {
     const prixCours = typeof prixDernierCours !== "undefined" ? prixDernierCours : 1500;
     const tauxProf = noteEtoileChoisie <= 2 ? 0.50 : 0.80;
@@ -335,7 +386,7 @@ function publierNoteEtAvis() {
     const profNom = typeof profSelectionneNom !== "undefined" ? profSelectionneNom : "Professeur";
 
     if (avisTexte) {
-        if (!avisProfesseurs[profNom]) avisProfesseurs[profNom] = [];
+        if (!avisProfesseurs[profNom]) avisProfesseurs[profNom] = new Array();
         avisProfesseurs[profNom].unshift({
             eleve: infoEleveCourant?.nom || "Élève CI",
             note: noteEtoileChoisie,
@@ -345,60 +396,48 @@ function publierNoteEtAvis() {
         localStorage.setItem("edusavoir_avis", JSON.stringify(avisProfesseurs));
     }
 
+    enregistrerHistoriqueEleve("Note & Avis", `${profNom} (${noteEtoileChoisie}/5 ⭐)`, prixCours);
     document.querySelectorAll(".modal.active").forEach(m => m.classList.remove("active"));
     alert(`✅ Merci ! Note de ${noteEtoileChoisie}/5 ⭐ publiée.\nMontant du cours : ${prixCours} FCFA -> Le professeur a bien reçu ${gainProf} FCFA (${tauxProf * 100}%).`);
 }
 
 function ouvrirAssistantIA() {
-    const q = prompt("🤖 Assistant IA EduSavoir CI — Posez votre question :\n1. Comment recharger mon solde (Wave / Orange Money) ?\n2. Comment recevoir mon code par Email ?\n3. Comment rejoindre un Live ou un appel vidéo ?");
+    const q = prompt("🤖 Assistant IA EduSavoir CI — Tapez le chiffre :\n1. Recharger mon solde (Wave / Orange Money)\n2. Recevoir mon code par Email\n3. Rejoindre un Live ou appel vidéo\n4. Voir mon historique");
     if (!q) return;
     const txt = q.toLowerCase();
-    if (txt.includes("depot") || txt.includes("dépôt") || txt.includes("wave") || txt.includes("orange") || txt.includes("solde") || q.trim() === "1") {
-        alert("🤖 Pour recharger votre solde : cliquez sur '+ Dépôt' en haut à droite, choisissez le montant en FCFA et votre opérateur (Wave, Orange Money, MTN ou Moov).");
-    } else if (txt.includes("code") || txt.includes("email") || txt.includes("mail") || q.trim() === "2") {
-        alert("🤖 Le code à 6 chiffres est envoyé sur votre adresse Gmail/Email (valable 10 minutes). Vérifiez aussi vos courriers indésirables (Spams).");
-    } else if (txt.includes("live") || txt.includes("video") || txt.includes("vidéo") || txt.includes("appel") || q.trim() === "3") {
-        alert("🤖 Vous bénéficiez de 15 secondes d'aperçu gratuit sur chaque Live. Cliquez ensuite sur débloquer pour accéder au cours complet et au chat en direct.");
+    if (txt.includes("depot") || txt.includes("dépôt") || txt.includes("wave") || txt.includes("orange") || q.trim() === "1") {
+        alert("🤖 Cliquez sur '+ Dépôt' en haut à droite, choisissez le montant en FCFA et votre opérateur (Wave, Orange Money, MTN ou Moov).");
+    } else if (txt.includes("code") || txt.includes("email") || q.trim() === "2") {
+        alert("🤖 Le code à 6 chiffres est envoyé sur votre adresse Gmail/Email (valable 10 minutes). Vérifiez aussi vos Spams.");
+    } else if (txt.includes("live") || txt.includes("video") || txt.includes("vidéo") || q.trim() === "3") {
+        alert("🤖 Vous bénéficiez de 15 secondes d'aperçu gratuit sur chaque Live avant de débloquer le cours complet et le chat.");
+    } else if (q.trim() === "4" || txt.includes("historique")) {
+        ouvrirTableauDeBordEleve();
     } else {
-        alert("🤖 Notre équipe support EduSavoir CI est disponible 7j/7. Vérifiez votre solde ou votre connexion réseau et réessayez !");
+        alert("🤖 Support EduSavoir CI disponible 7j/7. Cliquez sur votre nom en haut pour gérer votre compte !");
     }
 }
 
-
-/* === SÉPARATION STRICTE : LIVES EN DIRECT VS PROFESSEURS & COURS PRIVÉS === */
-function filtrerEspacesStrictement() {
-    const zoneLives = document.getElementById("zoneLives");
-    const zoneProfs = document.getElementById("zoneProfs");
-
-    if (zoneLives) {
-        Array.from(zoneLives.children).forEach(card => {
-            const txt = card.innerText.toLowerCase();
-            const estCoursPrive = txt.includes("cours privé") || txt.includes("leçon") || txt.includes("pdf") || txt.includes("appel vidéo privé");
-            const estLive = txt.includes("direct") || txt.includes("live") || txt.includes("aperçu");
-            if (estCoursPrive && !estLive) {
-                if (zoneProfs) zoneProfs.appendChild(card);
-                else card.style.display = "none";
-            }
-        });
+function actualiserInterfaceSync() {
+    if (!document.getElementById("btnAssistantIA")) {
+        const btnIA = document.createElement("button");
+        btnIA.id = "btnAssistantIA";
+        btnIA.type = "button";
+        btnIA.innerHTML = "🤖 Aide IA";
+        btnIA.style.cssText = "position:fixed;bottom:18px;right:16px;z-index:9999;background:#1e1b4b;color:#ffffff;border:none;border-radius:999px;padding:11px 16px;font-weight:800;font-size:13px;box-shadow:0 8px 24px rgba(30,27,75,0.4);cursor:pointer;";
+        btnIA.onclick = ouvrirAssistantIA;
+        document.body.appendChild(btnIA);
     }
-
-    if (zoneProfs) {
-        Array.from(zoneProfs.children).forEach(card => {
-            const txt = card.innerText.toLowerCase();
-            const estUniquementLive = (txt.includes("● en direct") || txt.includes("aperçu 15s")) && !txt.includes("appel vidéo privé");
-            if (estUniquementLive) {
-                if (zoneLives) zoneLives.appendChild(card);
-                else card.style.display = "none";
-            }
-        });
-    }
+    appliquerDisciplineEtStatutProfs();
 }
 
-// Exécute le tri automatiquement dès qu'un prof publie un cours privé ou lance un Live
 window.addEventListener("load", function() {
-    filtrerEspacesStrictement();
-    const zl = document.getElementById("zoneLives");
-    const zp = document.getElementById("zoneProfs");
-    if (zl) new MutationObserver(filtrerEspacesStrictement).observe(zl, { childList: true });
-    if (zp) new MutationObserver(filtrerEspacesStrictement).observe(zp, { childList: true });
+    const saved = localStorage.getItem("edusavoir_session");
+    if (saved) {
+        try { ouvrirSessionUtilisateur(JSON.parse(saved)); } catch (e) {}
+    }
+    actualiserInterfaceSync();
 });
+
+actualiserInterfaceSync();
+document.addEventListener("click", () => setTimeout(actualiserInterfaceSync, 60));
