@@ -1,5 +1,6 @@
 /* ==========================================================================
-   EDUSAVOIR CI — FICHIER SYNC.JS COMPLET (BLOC 1/3)
+   EDUSAVOIR CI — SYNC.JS COMPLET & EXACT (BRANCHÉ SUR INDEX.HTML + APP.JS)
+   BLOC 1/3 : SUPABASE + CODE EMAIL + DASHBOARD ÉLÈVE + DÉCONNEXION
    ========================================================================== */
 const SB_URL = "https://edusavoire-api.nguessanpierremarie7" + ".workers.dev";
 const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRjc2tvdHliZHFpcmlveHd5d3VsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5ODY4MjUsImV4cCI6MjExMTU2MjgyNX0.63Wp6Uvv5kB6khIOYJRattRT18Jy9WdQzjlByJ00DbA";
@@ -45,7 +46,11 @@ async function sauvegarderDB(table, donnees, conflit) {
         },
         body: JSON.stringify(donnees)
     });
-    return res.ok;
+    if (!res.ok) {
+        console.warn("Erreur Supabase (" + table + "):", await res.text());
+        return false;
+    }
+    return true;
 }
 
 function ajouterHistoriqueEleve(typeAction, titre, montant) {
@@ -59,11 +64,11 @@ function ajouterHistoriqueEleve(typeAction, titre, montant) {
     localStorage.setItem(key, JSON.stringify(hist.slice(0, 40)));
 }
 
-ouvrirProfilEleve = function() {
-    let mod = document.getElementById("modalProfilEleveComplet");
+function ouvrirDashboardEleveComplet() {
+    let mod = document.getElementById("modalProfilEleve");
     if (!mod) {
         mod = document.createElement("div");
-        mod.id = "modalProfilEleveComplet";
+        mod.id = "modalProfilEleve";
         mod.className = "modal";
         document.body.appendChild(mod);
     }
@@ -74,7 +79,7 @@ ouvrirProfilEleve = function() {
     const email = u.telephone || (infoEleveCourant ? infoEleveCourant.tel : "");
     const hist = JSON.parse(localStorage.getItem("edusavoir_hist_" + email) || "[]");
 
-    let lignes = '<p style="font-size:12px;color:#64748b;text-align:center;padding:10px;">Aucun cours ou dépôt enregistré pour le moment.</p>';
+    let lignes = '<p style="font-size:12px;color:#64748b;text-align:center;padding:10px;">Aucune activité enregistrée pour le moment.</p>';
     if (hist.length > 0) {
         lignes = hist.map(function(h) {
             const signe = h.type === "Dépôt" ? "+" : "-";
@@ -89,7 +94,7 @@ ouvrirProfilEleve = function() {
         '<div class="modal-box" style="max-width:440px;">',
         '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">',
         '<h3 style="margin:0;">🎓 Tableau de Bord Apprenant</h3>',
-        '<button type="button" onclick="document.getElementById(\'modalProfilEleveComplet\').classList.remove(\'active\')" style="background:#f1f5f9;padding:5px 10px;border-radius:8px;font-weight:800;">✕</button>',
+        '<button type="button" onclick="fermerModal(\'modalProfilEleve\')" style="background:#f1f5f9;padding:5px 10px;border-radius:8px;font-weight:800;">✕</button>',
         '</div>',
         '<div style="background:linear-gradient(135deg,#0f172a,#4f46e5);color:#fff;padding:14px;border-radius:16px;margin-bottom:12px;">',
         '<div style="font-size:16px;font-weight:800;">' + nomComplet + '</div>',
@@ -97,35 +102,36 @@ ouvrirProfilEleve = function() {
         '<div style="font-size:11.5px;opacity:0.8;margin-bottom:10px;">Email : ' + email + '</div>',
         '<div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid rgba(255,255,255,0.15);padding-top:10px;">',
         '<div><span style="font-size:11px;opacity:0.8;">Mon Portefeuille</span><div style="font-size:20px;font-weight:900;">' + soldeEleve + ' FCFA</div></div>',
-        '<button type="button" onclick="document.getElementById(\'modalProfilEleveComplet\').classList.remove(\'active\');ouvrirModal(\'modalDepotEleve\');" style="background:#facc15;color:#1e1b4b;border:none;padding:8px 12px;border-radius:10px;font-weight:800;font-size:12px;">+ Recharger</button>',
+        '<button type="button" onclick="fermerModal(\'modalProfilEleve\');ouvrirModal(\'modalDepotEleve\');" style="background:#facc15;color:#1e1b4b;border:none;padding:8px 12px;border-radius:10px;font-weight:800;font-size:12px;">+ Recharger</button>',
         '</div></div>',
         '<h4 style="font-size:13px;margin:6px 0;">📜 Mon Historique (Cours suivis, Lives, Dépôts)</h4>',
         '<div style="max-height:190px;overflow-y:auto;margin-bottom:12px;">' + lignes + '</div>',
-        '<button type="button" onclick="localStorage.removeItem(\'edusavoir_session\');location.reload();" style="width:100%;background:#fee2e2;color:#dc2626;border:none;padding:10px;border-radius:10px;font-weight:700;font-size:12px;">Se déconnecter</button>',
+        '<button type="button" onclick="localStorage.removeItem(\'edusavoir_session\');location.reload();" style="width:100%;background:#fee2e2;color:#dc2626;border:none;padding:10px;border-radius:10px;font-weight:700;font-size:12px;">🚪 Se déconnecter de mon compte</button>',
         '</div>'
     ].join("");
     mod.classList.add("active");
-};
+}
 
-function afficherBarreEleve(nomPublic, classe, solde) {
+function mettreAJourBarreHaut(nomPublic, sousTitre, solde, estProf) {
     const top = document.getElementById("topActions");
     if (!top) return;
     const avatarHtml = (typeof renduAvatar === "function")
         ? renduAvatar(nomPublic, (typeof photoUserUpload !== "undefined" ? photoUserUpload : null), "sm")
         : '<div style="width:28px;height:28px;border-radius:50%;background:#4f46e5;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:12px;">' + nomPublic.charAt(0) + '</div>';
 
+    const actionProfil = estProf ? "allerEcran('ecranDashboardProf')" : "ouvrirDashboardEleveComplet()";
     top.innerHTML = [
-        '<div onclick="ouvrirProfilEleve()" style="display:flex;align-items:center;gap:6px;cursor:pointer;padding:4px 8px;border-radius:8px;background:#eef2ff;border:1px solid #c7d2fe;font-size:11.5px;">',
-        avatarHtml + ' <strong>' + nomPublic + ' (' + classe + ')</strong>',
+        '<div onclick="' + actionProfil + '" style="display:flex;align-items:center;gap:6px;cursor:pointer;padding:4px 8px;border-radius:8px;background:#eef2ff;border:1px solid #c7d2fe;font-size:11.5px;">',
+        avatarHtml + ' <strong>' + nomPublic + ' (' + sousTitre + ')</strong>',
         '</div>',
         '<span style="font-weight:700;color:#4f46e5;font-size:11.5px;">Solde : <span id="topSoldeEleve">' + solde + '</span> F</span>',
-        '<button class="btn btn-primary" style="padding:5px 9px;font-size:11.5px;" onclick="ouvrirModal(\'modalDepotEleve\')">+ Dépôt</button>'
+        '<button type="button" class="btn btn-primary" style="padding:5px 9px;font-size:11.5px;" onclick="ouvrirModal(\'modalDepotEleve\')">+ Dépôt</button>'
     ].join("");
 }
 
 
 /* ==========================================================================
-   EDUSAVOIR CI — FICHIER SYNC.JS COMPLET (BLOC 2/3)
+   BLOC 2/3 : INSCRIPTION 100% EMAIL (ÉLÈVE & PROF) + CONNEXION EXACTE
    ========================================================================== */
 let otpEnvoyeEleve = false;
 const oldAfficherEtapeEleve = afficherEtapeEleve;
@@ -184,6 +190,7 @@ async function lancerInscriptionEmailEleve() {
     }
 }
 
+// INSCRIPTION PROFESSEUR : SUPPRESSION TOTALE DU SMS -> CODE EMAIL 6 CHIFFRES + SUPABASE
 let otpEnvoyeProf = false;
 const oldAfficherEtapeProf = afficherEtapeProf;
 afficherEtapeProf = function(etape) {
@@ -193,11 +200,11 @@ afficherEtapeProf = function(etape) {
         const box = document.getElementById("formProfSteps");
         if (box) {
             box.innerHTML = [
-                '<h3>Étape 4/4 : Pièce d\'identité & Code Email</h3>',
-                '<p style="font-size:12px;color:#64748b;">Validation 100% par Email (aucun SMS requis).</p>',
-                '<div style="font-size:12px;font-weight:700;margin-bottom:4px;">1. Photo/Scan CNI ou Passeport :</div>',
+                '<h3>Étape 4/4 : Pièce d\'identité & Sécurité Email</h3>',
+                '<p style="font-size:12px;color:#64748b;">Validation 100% gratuite par Email (aucun SMS requis).</p>',
+                '<div style="font-size:12px;font-weight:700;margin-bottom:4px;">1. Photo/Scan de votre CNI ou Passeport :</div>',
                 '<input type="file" id="pScanCNI" accept="image/*,.pdf" required>',
-                '<div style="font-size:12px;font-weight:700;margin-bottom:4px;">2. Votre Email & Mot de passe :</div>',
+                '<div style="font-size:12px;font-weight:700;margin-bottom:4px;">2. Votre adresse Email & Mot de passe :</div>',
                 '<input type="email" id="pEmail" placeholder="Votre adresse Email (ex: prof@gmail.com)" required>',
                 '<input type="password" id="pPass" placeholder="Créer un mot de passe (6 caractères min)" required>',
                 '<div id="zoneOtpProf" style="display:none;margin-top:8px;">',
@@ -209,13 +216,23 @@ afficherEtapeProf = function(etape) {
     }
 };
 
+// Bloque aussi l'ancien appel SMS de validerEtapeProf(4) si déclenché
+const oldValiderEtapeProf = validerEtapeProf;
+validerEtapeProf = function(etape) {
+    if (etape === 4) {
+        lancerInscriptionEmailProf();
+        return;
+    }
+    oldValiderEtapeProf(etape);
+};
+
 async function lancerInscriptionEmailProf() {
     const scanEl = document.getElementById("pScanCNI");
     const scan = scanEl ? scanEl.files : null;
-    const email = document.getElementById("pEmail").value.trim().toLowerCase();
-    const pass = document.getElementById("pPass").value.trim();
+    const email = document.getElementById("pEmail") ? document.getElementById("pEmail").value.trim().toLowerCase() : "";
+    const pass = document.getElementById("pPass") ? document.getElementById("pPass").value.trim() : "";
     const btn = document.getElementById("btnOtpProf");
-    if (!scan || scan.length === 0) return alert("Sélectionnez d'abord votre pièce d'identité (CNI).");
+    if (!scan || scan.length === 0) return alert("Sélectionnez d'abord la photo ou le scan de votre CNI.");
     if (!email || !email.includes("@")) return alert("Entrez une adresse Email valide.");
     if (pass.length < 6) return alert("Mot de passe : 6 caractères minimum.");
 
@@ -230,19 +247,27 @@ async function lancerInscriptionEmailProf() {
         } else {
             const code = document.getElementById("pOtpCode").value;
             if (code.replace(/\D/g, "").length < 6) return alert("Saisissez les 6 chiffres reçus.");
-            btn.innerText = "Enregistrement..."; btn.disabled = true;
+            btn.innerText = "Enregistrement Supabase..."; btn.disabled = true;
             await verifierCodeEmail(email, code);
 
             profDraft.tel = email;
             const donnees = {
                 role: profDraft.type || "prof_academique",
-                nom: profDraft.nom, prenom: profDraft.prenom,
-                sexe: profDraft.sexe || "M", age: profDraft.age || 25,
-                pays: profDraft.pays || "Côte d'Ivoire", ville: profDraft.ville || "Abidjan",
-                telephone: email, bio: profDraft.bio || "Enseignant certifié EduSavoir CI",
-                cni_verifiee: true, solde: 0, statut: "actif"
+                nom: profDraft.nom || "Professeur",
+                prenom: profDraft.prenom || "CI",
+                sexe: profDraft.sexe || "M",
+                age: parseInt(profDraft.age || "25", 10),
+                pays: profDraft.pays || "Côte d'Ivoire",
+                ville: profDraft.ville || "Abidjan",
+                telephone: email,
+                classe_filiere: profDraft.cursus || "Toutes classes",
+                bio: profDraft.bio || "Enseignant certifié EduSavoir CI",
+                cni_verifiee: true,
+                solde: 0,
+                statut: "actif"
             };
-            await sauvegarderDB("utilisateurs", donnees, "telephone");
+            const ok = await sauvegarderDB("utilisateurs", donnees, "telephone");
+            if (!ok) alert("⚠️ Vérifiez que la table 'utilisateurs' est bien ouverte dans Supabase.");
             localStorage.setItem("edusavoir_session", JSON.stringify(donnees));
             ouvrirSessionExacte(donnees);
         }
@@ -253,10 +278,6 @@ async function lancerInscriptionEmailProf() {
     }
 }
 
-
-/* ==========================================================================
-   EDUSAVOIR CI — FICHIER SYNC.JS COMPLET (BLOC 3/3)
-   ========================================================================== */
 connexionRapide = async function() {
     const email = document.getElementById("loginUser").value.trim().toLowerCase();
     if (!email || !email.includes("@")) return alert("Entrez votre adresse Email inscrite.");
@@ -282,187 +303,146 @@ connexionRapide = async function() {
     }
 };
 
+
+/* ==========================================================================
+   BLOC 3/3 : SESSION PROF + PUBLICATION COURS/LIVES SUPABASE + BULLE IA MOBILE
+   ========================================================================== */
 function ouvrirSessionExacte(u) {
     nomUserCourant = u.prenom + " " + u.nom.charAt(0).toUpperCase() + ".";
     if (u.role === "eleve") {
         soldeEleve = u.solde || 2000;
         infoEleveCourant = { nom: nomUserCourant, tel: u.telephone, classe: u.classe_filiere || "3ème" };
-        afficherBarreEleve(nomUserCourant, infoEleveCourant.classe, soldeEleve);
         chargerPlateformeOfficielle();
+        mettreAJourBarreHaut(nomUserCourant, infoEleveCourant.classe, soldeEleve, false);
         allerEcran("ecranOfficiel");
     } else {
         soldeProf = u.solde || 0;
+        soldeEleve = soldeProf;
         infoEleveCourant = { nom: nomUserCourant, tel: u.telephone, classe: "TOUTES_CLASSES" };
         const titre = document.getElementById("dashProfTitre");
-        if (titre) titre.innerText = nomUserCourant;
+        if (titre) titre.innerText = nomUserCourant + " (Professeur)";
         const soldeEl = document.getElementById("soldeProfVal");
-        if (soldeEl) {
-            soldeEl.innerHTML = soldeProf + ' FCFA <button type="button" onclick="ouvrirModal(\'modalDepotEleve\')" style="margin-left:8px;background:#facc15;color:#1e1b4b;border:none;padding:4px 10px;border-radius:8px;font-size:11px;font-weight:800;">+ Dépôt</button>';
+        if (soldeEl) soldeEl.innerText = soldeProf + " FCFA";
+
+        // Ajoute dans l'espace Prof : bouton "+ Dépôt", bouton "Voir cours & Lives des collègues" et "Déconnexion"
+        const dash = document.getElementById("ecranDashboardProf");
+        if (dash && !document.getElementById("barreOutilsProfPro")) {
+            const bar = document.createElement("div");
+            bar.id = "barreOutilsProfPro";
+            bar.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;padding:12px;background:#ffffff;border-radius:14px;border:1px solid #e2e8f0;";
+            bar.innerHTML = [
+                '<button type="button" class="btn btn-primary" style="font-size:12px;padding:8px 12px;" onclick="ouvrirModal(\'modalDepotEleve\')">+ Dépôt Mobile Money</button>',
+                '<button type="button" class="btn btn-outline" style="font-size:12px;padding:8px 12px;" onclick="chargerPlateformeOfficielle();allerEcran(\'ecranOfficiel\')">👀 Voir Lives & Cours des Collègues</button>',
+                '<button type="button" style="font-size:12px;padding:8px 12px;border-radius:10px;background:#fee2e2;color:#dc2626;font-weight:700;" onclick="localStorage.removeItem(\'edusavoir_session\');location.reload();">🚪 Déconnexion</button>'
+            ].join("");
+            dash.prepend(bar);
         }
+        mettreAJourBarreHaut(nomUserCourant, "Espace Prof", soldeProf, true);
         allerEcran("ecranDashboardProf");
     }
 }
 
-if (typeof publierCoursProf === "function") {
-    const oldPublierCours = publierCoursProf;
-    publierCoursProf = async function(event) {
-        if (event && event.preventDefault) event.preventDefault();
-        const tEl = document.getElementById("titreCoursProf") || document.getElementById("coursTitre");
-        const mEl = document.getElementById("matiereCoursProf") || document.getElementById("coursMatiere");
-        const cEl = document.getElementById("classeCoursProf") || document.getElementById("coursClasse");
-        const pEl = document.getElementById("prixCoursProf") || document.getElementById("coursPrix");
-        const txtEl = document.getElementById("contenuCoursProf") || document.getElementById("coursContenu");
-
-        await sauvegarderDB("cours", {
-            prof_nom: nomUserCourant || "Professeur CI",
-            titre: tEl ? tEl.value : "Cours EduSavoir CI",
-            matiere: mEl ? mEl.value : "Général",
-            classe: cEl ? cEl.value : "Toutes classes",
-            prix: parseInt(pEl ? pEl.value : "1000", 10),
-            contenu: txtEl ? txtEl.value : ""
-        });
-        oldPublierCours();
-        allerEcran("ecranDashboardProf");
-    };
-}
-
-document.addEventListener("change", function(e) {
-    if (e.target && e.target.type === "file" && e.target.accept && e.target.accept.includes("pdf")) {
-        const f = e.target.files && e.target.files.at(0);
-        if (f) {
-            const zone = document.getElementById("contenuCoursProf") || document.getElementById("coursContenu");
-            if (zone) zone.value = "📄 Document PDF importé : " + f.name + " (" + Math.round(f.size / 1024) + " Ko)\n\nLe support PDF complet est prêt pour les élèves.";
-            alert("✅ Fichier PDF « " + f.name + " » chargé avec succès ! Cliquez maintenant sur Publier.");
-        }
-    }
+// Empêche le formulaire de publication de recharger la page (qui renvoyait à l'accueil)
+document.addEventListener("submit", function(e) {
+    e.preventDefault();
 });
 
-if (typeof demarrerLiveProf === "function") {
-    const oldDemarrerLive = demarrerLiveProf;
-    demarrerLiveProf = async function() {
-        const tEl = document.getElementById("titreLiveProf");
-        const mEl = document.getElementById("matiereLiveProf");
-        const pEl = document.getElementById("prixLiveProf");
-        await sauvegarderDB("lives", {
-            prof_nom: nomUserCourant || "Professeur CI",
-            titre: tEl ? tEl.value : "Live Éducatif Direct",
-            matiere: mEl ? mEl.value : "Cours Direct",
-            prix: parseInt(pEl ? pEl.value : "1000", 10),
-            statut: "en_direct"
-        });
-        oldDemarrerLive();
-    };
-}
+// Enregistre les cours publiés (IA, rédaction libre ou PDF) dans la table 'cours' de Supabase
+const oldPublierCoursIA = publierCoursIA;
+publierCoursIA = async function() {
+    const titre = document.getElementById("cTitre") ? document.getElementById("cTitre").value : "Cours EduSavoir CI";
+    const matiere = document.getElementById("cMatiere") ? document.getElementById("cMatiere").value : "Général";
+    const niveau = document.getElementById("cNiveau") ? document.getElementById("cNiveau").value : "Toutes classes";
+    const prix = parseInt(document.getElementById("cPrix") ? document.getElementById("cPrix").value : "1000", 10);
+    const contenu = document.getElementById("cApercuIA") ? document.getElementById("cApercuIA").innerText : "Support de cours";
 
-let noteEtoileChoisie = 5;
-function selectionnerEtoile(n) {
-    noteEtoileChoisie = n;
-    document.querySelectorAll(".star-btn").forEach(function(b, idx) {
-        b.style.color = idx < n ? "#f59e0b" : "#cbd5e1";
-        b.style.transform = idx < n ? "scale(1.15)" : "scale(1)";
+    await sauvegarderDB("cours", {
+        prof_nom: nomUserCourant || "Professeur CI",
+        titre: titre, matiere: matiere, classe: niveau, prix: prix, contenu: contenu
     });
-    const lbl = document.getElementById("labelNoteEtoile");
-    if (lbl) {
-        lbl.innerText = n <= 2
-            ? (n + "/5 ⭐ (Insatisfaisant : le prof reçoit 50% du tarif)")
-            : (n + "/5 ⭐ (Satisfaisant : le prof reçoit 80% du tarif)");
-    }
-}
+    oldPublierCoursIA();
+    allerEcran("ecranDashboardProf");
+};
 
-function ouvrirModaleConfirmationCours(prix, nomProf) {
-    let mod = document.getElementById("modalEvalCoursPro");
-    if (!mod) {
-        mod = document.createElement("div");
-        mod.id = "modalEvalCoursPro";
-        mod.className = "modal";
-        document.body.appendChild(mod);
-    }
-    noteEtoileChoisie = 5;
-    mod.innerHTML = [
-        '<div class="modal-box" style="max-width:410px;text-align:center;">',
-        '<h3 style="margin-bottom:6px;">Le cours s\'est-il bien passé ?</h3>',
-        '<p style="font-size:12.5px;color:#64748b;margin-bottom:10px;">Votre avis détermine la rémunération de <strong>' + nomProf + '</strong> (' + prix + ' FCFA) :</p>',
-        '<div style="display:flex;gap:8px;margin-bottom:12px;">',
-        '<button type="button" onclick="selectionnerEtoile(5)" style="flex:1;background:#10b981;color:#fff;border:none;padding:10px;border-radius:10px;font-weight:800;">✅ Oui, très bien</button>',
-        '<button type="button" onclick="selectionnerEtoile(1)" style="flex:1;background:#ef4444;color:#fff;border:none;padding:10px;border-radius:10px;font-weight:800;">⚠️ Non, problème</button>',
-        '</div>',
-        '<div style="display:flex;gap:8px;justify-content:center;margin:10px 0;">',
-        '<button type="button" class="star-btn" style="font-size:32px;background:none;border:none;color:#f59e0b;cursor:pointer;" onclick="selectionnerEtoile(1)">★</button>',
-        '<button type="button" class="star-btn" style="font-size:32px;background:none;border:none;color:#f59e0b;cursor:pointer;" onclick="selectionnerEtoile(2)">★</button>',
-        '<button type="button" class="star-btn" style="font-size:32px;background:none;border:none;color:#f59e0b;cursor:pointer;" onclick="selectionnerEtoile(3)">★</button>',
-        '<button type="button" class="star-btn" style="font-size:32px;background:none;border:none;color:#f59e0b;cursor:pointer;" onclick="selectionnerEtoile(4)">★</button>',
-        '<button type="button" class="star-btn" style="font-size:32px;background:none;border:none;color:#f59e0b;cursor:pointer;" onclick="selectionnerEtoile(5)">★</button>',
-        '</div>',
-        '<p id="labelNoteEtoile" style="font-weight:700;font-size:12px;color:#4f46e5;margin-bottom:10px;">5/5 ⭐ (Satisfaisant : le prof reçoit 80% du tarif)</p>',
-        '<input type="text" id="texteAvisPublic" placeholder="Votre avis sur le professeur...">',
-        '<button type="button" class="btn btn-primary" style="width:100%;" onclick="validerPaiementNote(' + prix + ', \'' + nomProf.replace(/'/g, "") + '\')">Confirmer ma note et le paiement</button>',
-        '</div>'
-    ].join("");
-    mod.classList.add("active");
-}
+// Enregistre les Lives démarrés dans la table 'lives' de Supabase
+const oldLancerLiveStudio = lancerLiveStudio;
+lancerLiveStudio = async function() {
+    const titre = document.getElementById("liveTitre") ? document.getElementById("liveTitre").value : "Cours en Direct";
+    const matiere = document.getElementById("liveMatiere") ? document.getElementById("liveMatiere").value : "Général";
+    const prix = parseInt(document.getElementById("livePrix") ? document.getElementById("livePrix").value : "1000", 10);
 
-function validerPaiementNote(prix, nomProf) {
-    const taux = noteEtoileChoisie <= 2 ? 0.50 : 0.80;
-    const gainProf = Math.round(prix * taux);
-    ajouterHistoriqueEleve("Cours / Live", nomProf + " (" + noteEtoileChoisie + "/5 ⭐)", prix);
-    document.getElementById("modalEvalCoursPro").classList.remove("active");
-    alert("✅ Note de " + noteEtoileChoisie + "/5 ⭐ enregistrée !\nSur " + prix + " FCFA, " + nomProf + " a bien reçu " + gainProf + " FCFA (" + (taux * 100) + "%).");
-}
+    await sauvegarderDB("lives", {
+        prof_nom: nomUserCourant || "Professeur CI",
+        titre: titre, matiere: matiere, prix: prix, statut: "en_direct"
+    });
+    oldLancerLiveStudio();
+};
 
-function filtrerDisciplineEtClasses() {
+// Séparation stricte gridLives vs gridProfs + Filtre par classe pour l'élève
+function appliquerDisciplineGrid() {
     const estProf = (typeof infoEleveCourant !== "undefined" && infoEleveCourant && infoEleveCourant.classe === "TOUTES_CLASSES");
     const classeEleve = (typeof infoEleveCourant !== "undefined" && infoEleveCourant && infoEleveCourant.classe) ? infoEleveCourant.classe.toLowerCase() : "";
-    const zoneLives = document.getElementById("zoneLives");
-    const zoneProfs = document.getElementById("zoneProfs");
+    const gLives = document.getElementById("gridLives");
+    const gProfs = document.getElementById("gridProfs");
 
-    if (zoneLives) {
-        Array.from(zoneLives.children).forEach(function(card) {
+    if (gLives) {
+        Array.from(gLives.children).forEach(function(card) {
             const html = card.innerHTML.toLowerCase();
-            const estUnLive = html.includes("direct") || html.includes("live") || html.includes("aperçu");
-            const correspondClasse = estProf || !classeEleve || html.includes(classeEleve) || html.includes("social") || html.includes("toutes");
-            card.style.display = (estUnLive && correspondClasse) ? "flex" : "none";
+            const estLive = html.includes("direct") || html.includes("aperçu") || html.includes("rejoindre");
+            const okClasse = estProf || !classeEleve || html.includes(classeEleve) || html.includes("social") || html.includes("toutes");
+            card.style.display = (estLive && okClasse) ? "" : "none";
         });
     }
-
-    if (zoneProfs) {
-        Array.from(zoneProfs.children).forEach(function(card) {
+    if (gProfs) {
+        Array.from(gProfs.children).forEach(function(card) {
             const html = card.innerHTML.toLowerCase();
-            const estUnLive = html.includes("● en direct") || html.includes("aperçu 15s");
-            const correspondClasse = estProf || !classeEleve || html.includes(classeEleve) || html.includes("social") || html.includes("toutes");
-            card.style.display = (!estUnLive && correspondClasse) ? "flex" : "none";
+            const estLive = html.includes("● en direct") || html.includes("aperçu 15s");
+            const okClasse = estProf || !classeEleve || html.includes(classeEleve) || html.includes("social") || html.includes("toutes");
+            card.style.display = (!estLive && okClasse) ? "" : "none";
         });
     }
 }
 
-function ouvrirAssistantIA() {
-    const q = prompt("🤖 Assistant IA EduSavoir CI — Tapez le chiffre de votre besoin :\n1. Recharger mon solde (Wave / Orange Money)\n2. Recevoir mon code à 6 chiffres par Email\n3. Devenir Professeur ou Formateur\n4. Mon Tableau de Bord & Historique");
-    if (!q) return;
-    if (q.trim() === "1") alert("🤖 Cliquez sur '+ Dépôt' dans votre barre du haut, choisissez votre montant en FCFA et Wave, Orange Money, MTN ou Moov.");
-    else if (q.trim() === "2") alert("🤖 Le code à 6 chiffres est envoyé sur votre adresse Gmail/Email (valable 10 minutes). Vérifiez aussi vos Spams.");
-    else if (q.trim() === "3") alert("🤖 Cliquez sur 'S'inscrire avec une adresse Email' -> 'Devenir Professeur' ou 'Formateur'. Âge minimum : 20 ans + photo CNI.");
-    else if (q.trim() === "4") ouvrirProfilEleve();
-    else alert("🤖 Support EduSavoir CI disponible 7j/7 pour vous accompagner !");
-}
+// Bulle Assistant IA déplaçable au doigt (style AssistiveTouch iPhone)
+function creerBulleAssistiveIA() {
+    if (document.getElementById("bulleAssistiveIA")) return;
+    const b = document.createElement("div");
+    b.id = "bulleAssistiveIA";
+    b.innerHTML = "🤖";
+    b.title = "Assistant IA EduSavoir CI (Déplaçable)";
+    b.style.cssText = "position:fixed;bottom:24px;right:18px;width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#6366f1,#1e1b4b);color:#fff;font-size:24px;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 25px rgba(30,27,75,0.45),inset 0 0 0 2px rgba(255,255,255,0.35);z-index:99999;cursor:grab;touch-action:none;user-select:none;";
 
-function initSyncGlobal() {
-    if (!document.getElementById("btnAssistantIA")) {
-        const b = document.createElement("button");
-        b.id = "btnAssistantIA";
-        b.type = "button";
-        b.innerHTML = "🤖 Aide IA";
-        b.onclick = ouvrirAssistantIA;
-        document.body.appendChild(b);
-    }
-    filtrerDisciplineEtClasses();
+    let bouge = false;
+    b.addEventListener("touchmove", function(e) {
+        bouge = true;
+        const t = e.touches[0];
+        b.style.left = Math.max(8, Math.min(window.innerWidth - 60, t.clientX - 26)) + "px";
+        b.style.top = Math.max(8, Math.min(window.innerHeight - 60, t.clientY - 26)) + "px";
+        b.style.right = "auto";
+        b.style.bottom = "auto";
+    }, { passive: true });
+
+    b.addEventListener("click", function() {
+        if (bouge) { bouge = false; return; }
+        const q = prompt("🤖 Assistant IA EduSavoir CI — Tapez le chiffre :\n1. Recharger mon solde (Wave / Orange Money)\n2. Code à 6 chiffres par Email\n3. Devenir Professeur ou Formateur\n4. Mon Tableau de Bord & Historique");
+        if (!q) return;
+        if (q.trim() === "1") alert("🤖 Cliquez sur '+ Dépôt' en haut à droite, choisissez le montant en FCFA et Wave, Orange Money, MTN ou Moov.");
+        else if (q.trim() === "2") alert("🤖 Le code à 6 chiffres est envoyé sur votre adresse Gmail/Email (valable 10 minutes). Vérifiez aussi vos Spams.");
+        else if (q.trim() === "3") alert("🤖 Sur l'accueil, cliquez sur 'S'inscrire avec une adresse Email' -> 'Devenir Professeur' ou 'Formateur' (20 ans+ et photo CNI).");
+        else if (q.trim() === "4") ouvrirDashboardEleveComplet();
+        else alert("🤖 Support EduSavoir CI disponible 7j/7 !");
+    });
+    document.body.appendChild(b);
 }
 
 window.addEventListener("load", function() {
+    creerBulleAssistiveIA();
     const saved = localStorage.getItem("edusavoir_session");
     if (saved) {
         try { ouvrirSessionExacte(JSON.parse(saved)); } catch (e) {}
     }
-    initSyncGlobal();
+    appliquerDisciplineGrid();
 });
 
-initSyncGlobal();
-document.addEventListener("click", function() { setTimeout(initSyncGlobal, 70); });
+creerBulleAssistiveIA();
+document.addEventListener("click", function() { setTimeout(appliquerDisciplineGrid, 80); });
