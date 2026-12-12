@@ -406,3 +406,4 @@ function appliquerDisciplineGrid() {
 }
 
 document.addEventListener("click", function() { setTimeout(appliquerDisciplineGrid, 80); });
+console.log("✅ SYNC V40 ACTIF");
