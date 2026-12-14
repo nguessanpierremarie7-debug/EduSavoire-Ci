@@ -1072,4 +1072,14 @@ function filtrerTout() { chargerPlateformeOfficielle(); }
 function ouvrirProfilEleve() { ouvrirDashboardEleveComplet(); }
 function validerConnexion() { connexionRapide(); }
 function confirmerDepotEleve() { validerDepotEleve(); }
+/* === DÉBLOCAGE IMMÉDIAT DES CLICS & MODALES INVISIBLES === */
+document.querySelectorAll(".modal").forEach(function(m) {
+    if (!m.classList.contains("active")) m.style.pointerEvents = "none";
+});
+document.addEventListener("click", function(e) {
+    const b = e.target.closest("button, .choice-card, .auth-btn, a");
+    if (b && !b.onclick && !b.getAttribute("onclick")) {
+        afficherMessagePro("Bouton détecté", "Nom du bouton : " + (b.innerText || b.id || "sans nom"), "info");
+    }
+});
 
