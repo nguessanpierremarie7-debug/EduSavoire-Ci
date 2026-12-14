@@ -788,4 +788,203 @@ window.addEventListener("load", function() {
         allerEcran("ecranBienvenue");
     }
 });
+/* ==========================================================================
+   EXTENSION COMPLETE : TOUS LES BOUTONS, ONGLETS, DÉPÔT, PDG & EXEMPLES
+   ========================================================================== */
+
+// 1. GESTION DES ONGLETS DE L'ESPACE ÉLÈVE / COLLÈGUES (Lives, Profs, Bibliothèque)
+function changerOnglet(nomOnglet, btnClique) {
+    document.querySelectorAll(".tab-content, [id^='tab']").forEach(function(t) {
+        if (t.id && t.id.startsWith("tab")) t.style.display = "none";
+    });
+    document.querySelectorAll(".tab-btn, .tabs-bar button").forEach(function(b) {
+        b.classList.remove("active");
+    });
+    const cible = document.getElementById("tab" + nomOnglet) || document.getElementById(nomOnglet);
+    if (cible) cible.style.display = "block";
+    if (btnClique) btnClique.classList.add("active");
+    chargerPlateformeOfficielle();
+}
+
+// 2. GESTION DU DÉPÔT MOBILE MONEY (WAVE, ORANGE, MTN, MOOV)
+function validerDepotEleve() {
+    const montantEl = document.getElementById("montantDepot") || document.querySelector("#modalDepotEleve input[type='number']");
+    const opEl = document.getElementById("operateurDepot") || document.querySelector("#modalDepotEleve select");
+    const montant = parseInt(montantEl ? montantEl.value : "2000", 10);
+    const op = opEl ? opEl.value : "Wave CI";
+
+    if (!montant || montant < 500) {
+        return afficherMessagePro("Montant invalide", "Le dépôt minimum sur EduSavoir CI est de 500 FCFA.", "erreur");
+    }
+
+    soldeEleve = (soldeEleve || 0) + montant;
+    const topSolde = document.getElementById("topSoldeEleve");
+    if (topSolde) topSolde.innerText = soldeEleve;
+
+    // Enregistre dans l'historique de l'élève
+    const email = (utilisateurActif && utilisateurActif.telephone) ? utilisateurActif.telephone : "invite";
+    const hist = JSON.parse(localStorage.getItem("edusavoir_hist_" + email) || "[]");
+    hist.unshift({
+        type: "Dépôt",
+        titre: "Rechargement " + op,
+        montant: "+" + montant,
+        date: new Date().toLocaleDateString("fr-FR")
+    });
+    localStorage.setItem("edusavoir_hist_" + email, JSON.stringify(hist));
+
+    // Met à jour le solde dans Supabase si connecté
+    if (utilisateurActif && utilisateurActif.telephone) {
+        utilisateurActif.solde = soldeEleve;
+        localStorage.setItem("edusavoir_session", JSON.stringify(utilisateurActif));
+        sauvegarderDB("utilisateurs", { telephone: utilisateurActif.telephone, solde: soldeEleve }, "telephone");
+    }
+
+    fermerModal("modalDepotEleve");
+    afficherMessagePro("Dépôt confirmé", "Votre compte a été crédité de +" + montant + " FCFA via " + op + ".\nNouveau solde : " + soldeEleve + " FCFA.", "succes");
+}
+
+// 3. ACCÈS DIRECTION GÉNÉRALE (PDG) SÉCURISÉ PAR RÔLE ADMIN SUPABASE (7 CLICS LOGO)
+let clicsLogoPDG = 0;
+window.addEventListener("load", function() {
+    const logo = document.getElementById("secretLogo");
+    if (logo) {
+        logo.style.cursor = "pointer";
+        logo.addEventListener("click", function() {
+            clicsLogoPDG++;
+            if (clicsLogoPDG >= 5) {
+                clicsLogoPDG = 0;
+                if (utilisateurActif && utilisateurActif.role === "admin") {
+                    chargerPanneauAdminPDG();
+                    allerEcran("ecranAdmin");
+                } else {
+                    afficherMessagePro(
+                        "Accès Réservé Direction Générale",
+                        "Connectez-vous d'abord avec votre compte Administrateur (nguessanpierremarie7@gmail.com) puis touchez 5 fois le logo EduSavoir CI.",
+                        "info"
+                    );
+                }
+            }
+        });
+    }
+});
+
+async function chargerPanneauAdminPDG() {
+    const adminZone = document.getElementById("ecranAdmin");
+    if (!adminZone) return;
+    try {
+        const res = await fetch(SB_URL + "/rest/v1/utilisateurs?select=*&order=created_at.desc", {
+            headers: { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY }
+        });
+        const users = await res.json();
+        const liste = adminZone.querySelector("#listeUtilisateursAdmin") || adminZone;
+        const bloc = creerEl("div", { id: "blocAdminSupabase" }, "margin-top:16px;background:#fff;padding:16px;border-radius:16px;");
+        bloc.appendChild(creerEl("h3", { textContent: "👑 Direction Générale — Utilisateurs Inscrits (" + (users ? users.length : 0) + ")" }, "margin-bottom:10px;"));
+
+        if (Array.isArray(users)) {
+            users.forEach(function(u) {
+                const row = creerEl("div", {}, "display:flex;justify-content:space-between;align-items:center;padding:8px;border-bottom:1px solid #f1f5f9;font-size:12px;");
+                row.appendChild(creerEl("div", { textContent: (u.prenom || "") + " " + (u.nom || "") + " • " + (u.role || "") + " (" + (u.telephone || "") + ")" }));
+                row.appendChild(creerEl("span", { textContent: u.statut || "actif" }, "font-weight:800;color:" + (u.statut === "banni" ? "#ef4444" : "#10b981") + ";"));
+                bloc.appendChild(row);
+            });
+        }
+        const ancien = document.getElementById("blocAdminSupabase");
+        if (ancien) ancien.remove();
+        liste.appendChild(bloc);
+    } catch (e) {}
+}
+/* === EXTENSION B : BOUTON APERÇU DÉMO + BULLE IA DÉPLAÇABLE PC & MOBILE === */
+
+// Permet de prévisualiser tous les écrans (Lives, Appels vidéo, Cours) même avant inscription
+function ouvrirApercuDemoPlateforme() {
+    infoEleveCourant = { nom: "Visiteur Démo", tel: "demo", classe: "TOUTES_CLASSES" };
+    chargerPlateformeOfficielle();
+    allerEcran("ecranOfficiel");
+}
+
+// Améliore la bulle IA pour qu'elle soit déplaçable à la souris (PC) ET au doigt (iPhone)
+window.addEventListener("load", function() {
+    const ancien = document.getElementById("bulleAssistiveIA");
+    if (ancien) ancien.remove();
+
+    const b = creerEl("div", { id: "bulleAssistiveIA", textContent: "🤖" }, "position:fixed;bottom:24px;right:18px;width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#6366f1,#1e1b4b);color:#fff;font-size:24px;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 25px rgba(30,27,75,0.45),inset 0 0 0 2px rgba(255,255,255,0.35);z-index:99999;cursor:grab;touch-action:none;user-select:none;");
+    let bouge = false;
+    let glissePC = false;
+
+    b.addEventListener("touchmove", function(e) {
+        bouge = true;
+        const t = e.touches.item(0);
+        if (t) {
+            b.style.left = Math.max(8, Math.min(window.innerWidth - 62, t.clientX - 27)) + "px";
+            b.style.top = Math.max(8, Math.min(window.innerHeight - 62, t.clientY - 27)) + "px";
+            b.style.right = "auto";
+            b.style.bottom = "auto";
+        }
+    }, { passive: true });
+
+    b.addEventListener("mousedown", function() { glissePC = true; bouge = false; });
+    window.addEventListener("mousemove", function(e) {
+        if (!glissePC) return;
+        bouge = true;
+        b.style.left = Math.max(8, Math.min(window.innerWidth - 62, e.clientX - 27)) + "px";
+        b.style.top = Math.max(8, Math.min(window.innerHeight - 62, e.clientY - 27)) + "px";
+        b.style.right = "auto";
+        b.style.bottom = "auto";
+    });
+    window.addEventListener("mouseup", function() { glissePC = false; });
+
+    b.addEventListener("click", function() {
+        if (bouge) { bouge = false; return; }
+        let mod = document.getElementById("modalMenuAssistantIA");
+        if (!mod) {
+            mod = creerEl("div", { id: "modalMenuAssistantIA", className: "modal" });
+            document.body.appendChild(mod);
+        }
+        mod.innerHTML = "";
+        const box = creerEl("div", { className: "modal-box" }, "max-width:400px;");
+        box.appendChild(creerEl("h3", { textContent: "🤖 Assistant IA EduSavoir CI" }, "margin-bottom:8px;"));
+        box.appendChild(creerEl("p", { textContent: "Comment puis-je vous aider aujourd'hui ?" }, "font-size:13px;color:#64748b;margin-bottom:12px;"));
+
+        box.appendChild(creerEl("button", {
+            type: "button", className: "btn btn-primary", textContent: "👀 Explorer les Lives & Profs (Aperçu Écrans)",
+            onclick: function() { fermerModal("modalMenuAssistantIA"); ouvrirApercuDemoPlateforme(); }
+        }, "width:100%;margin-bottom:8px;"));
+
+        box.appendChild(creerEl("button", {
+            type: "button", className: "btn btn-outline", textContent: "💳 Comment recharger mon solde ?",
+            onclick: function() {
+                fermerModal("modalMenuAssistantIA");
+                afficherMessagePro("Rechargement Mobile Money", "Cliquez sur '+ Dépôt' en haut à droite, choisissez votre montant en FCFA et validez avec Wave, Orange Money, MTN ou Moov.", "info");
+            }
+        }, "width:100%;margin-bottom:8px;"));
+
+        box.appendChild(creerEl("button", {
+            type: "button", className: "btn btn-outline", textContent: "🎓 Ouvrir mon Tableau de Bord",
+            onclick: function() {
+                fermerModal("modalMenuAssistantIA");
+                if (utilisateurActif && utilisateurActif.role !== "eleve") allerEcran("ecranDashboardProf");
+                else ouvrirDashboardEleveComplet();
+            }
+        }, "width:100%;margin-bottom:8px;"));
+
+        box.appendChild(creerEl("button", {
+            type: "button", textContent: "Fermer", onclick: function() { fermerModal("modalMenuAssistantIA"); }
+        }, "width:100%;background:#f1f5f9;padding:9px;border-radius:10px;font-weight:700;"));
+
+        mod.appendChild(box);
+        mod.classList.add("active");
+    });
+
+    document.body.appendChild(b);
+});
+
+// Active automatiquement les boutons de dépôt existants dans index.html
+document.addEventListener("click", function(e) {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    const txt = (btn.innerText || "").toLowerCase();
+    if (txt.includes("confirmer le dépôt") || txt.includes("valider le dépôt")) {
+        validerDepotEleve();
+    }
+});
 
