@@ -987,4 +987,89 @@ document.addEventListener("click", function(e) {
         validerDepotEleve();
     }
 });
+/* ==========================================================================
+   CORRECTIF CLIC BULLE IA IPHONE + PONT UNIVERSEL DES BOUTONS INDEX.HTML
+   ========================================================================== */
+
+// 1. Répare la bulle AssistiveTouch IA (distingue le vrai clic du glissement au doigt)
+(function() {
+    const ancien = document.getElementById("bulleAssistiveIA");
+    if (ancien) ancien.remove();
+
+    const b = creerEl("div", { id: "bulleAssistiveIA", textContent: "🤖" }, "position:fixed;bottom:24px;right:18px;width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#6366f1,#1e1b4b);color:#fff;font-size:24px;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 25px rgba(30,27,75,0.45),inset 0 0 0 2px rgba(255,255,255,0.35);z-index:999999;cursor:pointer;touch-action:none;user-select:none;");
+
+    let startX = 0, startY = 0, aGlisse = false, enCours = false;
+
+    function debut(x, y) {
+        startX = x; startY = y; aGlisse = false; enCours = true;
+    }
+    function mouvement(x, y) {
+        if (!enCours) return;
+        if (Math.abs(x - startX) > 8 || Math.abs(y - startY) > 8) {
+            aGlisse = true;
+            b.style.left = Math.max(8, Math.min(window.innerWidth - 62, x - 27)) + "px";
+            b.style.top = Math.max(8, Math.min(window.innerHeight - 62, y - 27)) + "px";
+            b.style.right = "auto";
+            b.style.bottom = "auto";
+        }
+    }
+    function fin() {
+        enCours = false;
+        if (!aGlisse) ouvrirMenuAssistantIA();
+    }
+
+    b.addEventListener("touchstart", function(e) { const t = e.touches.item(0); if (t) debut(t.clientX, t.clientY); }, { passive: true });
+    b.addEventListener("touchmove", function(e) { const t = e.touches.item(0); if (t) mouvement(t.clientX, t.clientY); }, { passive: true });
+    b.addEventListener("touchend", function(e) { e.preventDefault(); fin(); });
+
+    b.addEventListener("mousedown", function(e) { debut(e.clientX, e.clientY); });
+    window.addEventListener("mousemove", function(e) { mouvement(e.clientX, e.clientY); });
+    window.addEventListener("mouseup", function() { if (enCours) fin(); });
+
+    document.body.appendChild(b);
+})();
+
+function ouvrirMenuAssistantIA() {
+    let mod = document.getElementById("modalMenuAssistantIA");
+    if (!mod) {
+        mod = creerEl("div", { id: "modalMenuAssistantIA", className: "modal" });
+        document.body.appendChild(mod);
+    }
+    mod.innerHTML = "";
+    const box = creerEl("div", { className: "modal-box" }, "max-width:400px;");
+    box.appendChild(creerEl("h3", { textContent: "🤖 Assistant IA EduSavoir CI" }, "margin-bottom:8px;"));
+    box.appendChild(creerEl("p", { textContent: "Choisissez une action directe :" }, "font-size:13px;color:#64748b;margin-bottom:12px;"));
+
+    box.appendChild(creerEl("button", {
+        type: "button", className: "btn btn-primary", textContent: "👀 Aperçu des Écrans (Lives, Profs, Vidéo)",
+        onclick: function() { fermerModal("modalMenuAssistantIA"); ouvrirApercuDemoPlateforme(); }
+    }, "width:100%;margin-bottom:8px;"));
+
+    box.appendChild(creerEl("button", {
+        type: "button", className: "btn btn-outline", textContent: "💳 Recharger mon solde (+ Dépôt)",
+        onclick: function() { fermerModal("modalMenuAssistantIA"); ouvrirModal("modalDepotEleve"); }
+    }, "width:100%;margin-bottom:8px;"));
+
+    box.appendChild(creerEl("button", {
+        type: "button", className: "btn btn-outline", textContent: "🎓 Mon Tableau de Bord / Déconnexion",
+        onclick: function() {
+            fermerModal("modalMenuAssistantIA");
+            if (utilisateurActif && utilisateurActif.role !== "eleve") allerEcran("ecranDashboardProf");
+            else ouvrirDashboardEleveComplet();
+        }
+    }, "width:100%;margin-bottom:8px;"));
+
+    box.appendChild(creerEl("button", {
+        type: "button", textContent: "Fermer", onclick: function() { fermerModal("modalMenuAssistantIA"); }
+    }, "width:100%;background:#f1f5f9;padding:9px;border-radius:10px;font-weight:700;"));
+
+    mod.appendChild(box);
+    mod.classList.add("active");
+}
+
+// 2. Pont universel pour tous les boutons de index.html
+function filtrerTout() { chargerPlateformeOfficielle(); }
+function ouvrirProfilEleve() { ouvrirDashboardEleveComplet(); }
+function validerConnexion() { connexionRapide(); }
+function confirmerDepotEleve() { validerDepotEleve(); }
 
