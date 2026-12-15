@@ -1,5 +1,5 @@
 /* ==========================================================================
-   EDUSAVOIR CI — APPLICATION UNIFIÉE & SÉCURISÉE (BLOC 1/5)
+   EDUSAVOIR CI — APPLICATION UNIFIÉE, COMPLÈTE & SÉCURISÉE (BLOC 1/3)
    ========================================================================== */
 const SB_URL = "https://edusavoire-api.nguessanpierremarie7" + ".workers.dev";
 const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRjc2tvdHliZHFpcmlveHd5d3VsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5ODY4MjUsImV4cCI6MjExMTU2MjgyNX0.63Wp6Uvv5kB6khIOYJRattRT18Jy9WdQzjlByJ00DbA";
@@ -92,9 +92,7 @@ function renduAvatar(nom, photo, taille, enLigne) {
     }
     return '<div style="width:' + dim + ';height:' + dim + ';border-radius:50%;background:#4f46e5;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;border:' + bordure + ';flex-shrink:0;">' + esc((nom || "U").charAt(0).toUpperCase()) + '</div>';
 }
-/* ==========================================================================
-   BLOC 2/5 : SUPABASE AUTH + INSCRIPTION ÉLÈVE 100% EMAIL
-   ========================================================================== */
+
 async function envoyerCodeEmail(email) {
     const res = await fetch(SB_URL + "/auth/v1/otp", {
         method: "POST",
@@ -157,6 +155,10 @@ async function sauvegarderDB(table, donnees, conflit) {
     return res.ok;
 }
 
+
+/* ==========================================================================
+   BLOC 2/3 : INSCRIPTION ÉLÈVE & PROF 100% EMAIL + CONNEXION + DASHBOARDS
+   ========================================================================== */
 function passerAuChoix(mode) {
     authModeChoisie = mode;
     allerEcran("ecranChoix");
@@ -254,11 +256,9 @@ async function lancerInscriptionEmailEleve() {
         afficherMessagePro("Erreur d'inscription", e.message, "erreur");
     }
 }
-/* ==========================================================================
-   BLOC 3/5 : INSCRIPTION PROFESSEUR 100% EMAIL + CONNEXION MOT DE PASSE
-   ========================================================================== */
-function preparerInscriptionProf(type) {
-    profDraft = { type: type };
+
+function preparerInscriptionProf(type, cursus) {
+    profDraft = { type: type, cursus: cursus || "Général" };
     allerEcran("ecranInscriptionProf");
     afficherEtapeProf(1);
 }
@@ -298,7 +298,7 @@ function afficherEtapeProf(etape) {
         box.appendChild(creerEl("div", { textContent: "2. Votre Email & Mot de passe :" }, "font-size:12px;font-weight:700;margin-bottom:4px;"));
         box.appendChild(creerEl("input", { type: "email", id: "pEmail", placeholder: "Votre adresse Email (ex: prof@gmail.com)" }));
         box.appendChild(creerEl("input", { type: "password", id: "pPass", placeholder: "Créer un mot de passe (6 caractères min)" }));
-        const zoneOtp = creerEl("div", { id: "zoneOtpProf" }, "display:none;margin-top:8px;");
+                const zoneOtp = creerEl("div", { id: "zoneOtpProf" }, "display:none;margin-top:8px;");
         zoneOtp.appendChild(creerEl("input", { type: "tel", id: "pOtpCode", placeholder: "Code à 6 chiffres reçu par email", maxLength: 6 }));
         box.appendChild(zoneOtp);
         box.appendChild(creerEl("button", { type: "button", className: "btn btn-primary", id: "btnOtpProf", textContent: "Recevoir mon code par Email", onclick: lancerInscriptionEmailProf }, "width:100%;"));
@@ -404,14 +404,17 @@ async function connexionRapide() {
         if (btnLogin) { btnLogin.innerText = "Se connecter"; btnLogin.disabled = false; }
     }
 }
+
+
 /* ==========================================================================
-   BLOC 4/5 : DASHBOARDS ÉLÈVE & PROF + CATALOGUES DISCIPLINÉS
+   BLOC 3A : DASHBOARDS ÉLÈVE & PROFESSEUR + DÉPÔT + BARRE SUPÉRIEURE
    ========================================================================== */
 function ouvrirSessionExacte(u) {
     utilisateurActif = u;
     nomUserCourant = u.prenom + " " + u.nom.charAt(0).toUpperCase() + ".";
 
     if (u.role === "admin") {
+        chargerPanneauAdminPDG();
         allerEcran("ecranAdmin");
         return;
     }
@@ -488,9 +491,9 @@ function ouvrirDashboardEleveComplet() {
     box.appendChild(head);
 
     const carte = creerEl("div", {}, "background:linear-gradient(135deg,#0f172a,#4f46e5);color:#fff;padding:14px;border-radius:16px;margin-bottom:12px;");
-    carte.appendChild(creerEl("div", { textContent: (u.prenom || "") + " " + (u.nom || "") }, "font-size:16px;font-weight:800;"));
+    carte.appendChild(creerEl("div", { textContent: (u.prenom || "Apprenant") + " " + (u.nom || "") }, "font-size:16px;font-weight:800;"));
     carte.appendChild(creerEl("div", { textContent: "Classe : " + (u.classe_filiere || "3ème") + " • Ville : " + (u.ville || "Abidjan") }, "font-size:12px;opacity:0.9;margin-top:2px;"));
-    carte.appendChild(creerEl("div", { textContent: "Email : " + email }, "font-size:11.5px;opacity:0.8;margin-bottom:10px;"));
+    carte.appendChild(creerEl("div", { textContent: "Email : " + (email || "Mode Aperçu") }, "font-size:11.5px;opacity:0.8;margin-bottom:10px;"));
 
     const rowSolde = creerEl("div", {}, "display:flex;justify-content:space-between;align-items:center;border-top:1px solid rgba(255,255,255,0.15);padding-top:10px;");
     const blocS = creerEl("div");
@@ -505,7 +508,7 @@ function ouvrirDashboardEleveComplet() {
     box.appendChild(carte);
 
     box.appendChild(creerEl("h4", { textContent: "📜 Mon Historique" }, "font-size:13px;margin:6px 0;"));
-    const listeZone = creerEl("div", {}, "max-height:180px;overflow-y:auto;margin-bottom:12px;");
+    const listeZone = creerEl("div", {}, "max-height:170px;overflow-y:auto;margin-bottom:12px;");
     if (hist.length === 0) {
         listeZone.appendChild(creerEl("p", { textContent: "Aucune activité enregistrée pour le moment." }, "font-size:12px;color:#64748b;text-align:center;padding:10px;"));
     } else {
@@ -524,7 +527,130 @@ function ouvrirDashboardEleveComplet() {
     mod.appendChild(box);
     mod.classList.add("active");
 }
+/* ==========================================================================
+   BLOC 3A : DASHBOARDS ÉLÈVE & PROFESSEUR + DÉPÔT + BARRE SUPÉRIEURE
+   ========================================================================== */
+function ouvrirSessionExacte(u) {
+    utilisateurActif = u;
+    nomUserCourant = u.prenom + " " + u.nom.charAt(0).toUpperCase() + ".";
 
+    if (u.role === "admin") {
+        chargerPanneauAdminPDG();
+        allerEcran("ecranAdmin");
+        return;
+    }
+
+    if (u.role === "eleve") {
+        soldeEleve = u.solde || 0;
+        infoEleveCourant = { nom: nomUserCourant, tel: u.telephone, classe: u.classe_filiere || "3ème" };
+        mettreAJourBarreHaut(nomUserCourant, infoEleveCourant.classe, soldeEleve, false);
+        chargerPlateformeOfficielle();
+        allerEcran("ecranOfficiel");
+    } else {
+        soldeProf = u.solde || 0;
+        infoEleveCourant = { nom: nomUserCourant, tel: u.telephone, classe: "TOUTES_CLASSES" };
+        const titre = document.getElementById("dashProfTitre");
+        if (titre) titre.innerText = nomUserCourant + " (" + (u.classe_filiere || "Professeur") + ")";
+        const soldeEl = document.getElementById("soldeProfVal");
+        if (soldeEl) soldeEl.innerText = soldeProf + " FCFA";
+
+        const dash = document.getElementById("ecranDashboardProf");
+        if (dash && !document.getElementById("barreOutilsProfPro")) {
+            const bar = creerEl("div", { id: "barreOutilsProfPro" }, "display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;padding:12px;background:#ffffff;border-radius:14px;border:1px solid #e2e8f0;");
+            bar.appendChild(creerEl("button", { type: "button", className: "btn btn-primary", textContent: "📝 Rédiger / Importer un Cours", onclick: ouvrirEditeurDocumentCours }, "font-size:12px;padding:8px 12px;"));
+            bar.appendChild(creerEl("button", { type: "button", className: "btn btn-outline", textContent: "+ Dépôt Mobile Money", onclick: function() { ouvrirModal("modalDepotEleve"); } }, "font-size:12px;padding:8px 12px;"));
+            bar.appendChild(creerEl("button", { type: "button", className: "btn btn-outline", textContent: "👀 Voir Lives & Cours des Collègues", onclick: function() { chargerPlateformeOfficielle(); allerEcran("ecranOfficiel"); } }, "font-size:12px;padding:8px 12px;"));
+            bar.appendChild(creerEl("button", { type: "button", textContent: "🚪 Déconnexion", onclick: deconnecterSession }, "font-size:12px;padding:8px 12px;border-radius:10px;background:#fee2e2;color:#dc2626;font-weight:700;"));
+            dash.prepend(bar);
+        }
+        mettreAJourBarreHaut(nomUserCourant, "Espace Prof", soldeProf, true);
+        allerEcran("ecranDashboardProf");
+    }
+}
+
+function deconnecterSession() {
+    localStorage.removeItem("edusavoir_session");
+    utilisateurActif = null;
+    location.reload();
+}
+
+function mettreAJourBarreHaut(nomPublic, sousTitre, solde, estProf) {
+    const top = document.getElementById("topActions");
+    if (!top) return;
+    top.innerHTML = "";
+    const badge = creerEl("div", {
+        onclick: function() { if (estProf) allerEcran("ecranDashboardProf"); else ouvrirDashboardEleveComplet(); }
+    }, "display:flex;align-items:center;gap:6px;cursor:pointer;padding:4px 8px;border-radius:8px;background:#eef2ff;border:1px solid #c7d2fe;font-size:11.5px;");
+    badge.innerHTML = renduAvatar(nomPublic, photoUserUpload, "sm", true) + " <strong>" + esc(nomPublic) + " (" + esc(sousTitre) + ")</strong>";
+    top.appendChild(badge);
+
+    const soldeSpan = creerEl("span", {}, "font-weight:700;color:#4f46e5;font-size:11.5px;");
+    soldeSpan.innerHTML = 'Solde : <span id="topSoldeEleve">' + solde + '</span> F';
+    top.appendChild(soldeSpan);
+
+    top.appendChild(creerEl("button", {
+        type: "button", className: "btn btn-primary", textContent: "+ Dépôt",
+        onclick: function() { ouvrirModal("modalDepotEleve"); }
+    }, "padding:5px 9px;font-size:11.5px;"));
+}
+
+function ouvrirDashboardEleveComplet() {
+    let mod = document.getElementById("modalProfilEleve");
+    if (!mod) {
+        mod = creerEl("div", { id: "modalProfilEleve", className: "modal" });
+        document.body.appendChild(mod);
+    }
+    mod.innerHTML = "";
+    const u = utilisateurActif || {};
+    const email = u.telephone || "";
+    const hist = JSON.parse(localStorage.getItem("edusavoir_hist_" + email) || "[]");
+
+    const box = creerEl("div", { className: "modal-box" }, "max-width:440px;");
+    const head = creerEl("div", {}, "display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;");
+    head.appendChild(creerEl("h3", { textContent: "🎓 Tableau de Bord Apprenant" }, "margin:0;"));
+    head.appendChild(creerEl("button", { type: "button", textContent: "✕", onclick: function() { fermerModal("modalProfilEleve"); } }, "background:#f1f5f9;padding:5px 10px;border-radius:8px;font-weight:800;"));
+    box.appendChild(head);
+
+    const carte = creerEl("div", {}, "background:linear-gradient(135deg,#0f172a,#4f46e5);color:#fff;padding:14px;border-radius:16px;margin-bottom:12px;");
+    carte.appendChild(creerEl("div", { textContent: (u.prenom || "Apprenant") + " " + (u.nom || "") }, "font-size:16px;font-weight:800;"));
+    carte.appendChild(creerEl("div", { textContent: "Classe : " + (u.classe_filiere || "3ème") + " • Ville : " + (u.ville || "Abidjan") }, "font-size:12px;opacity:0.9;margin-top:2px;"));
+    carte.appendChild(creerEl("div", { textContent: "Email : " + (email || "Mode Aperçu") }, "font-size:11.5px;opacity:0.8;margin-bottom:10px;"));
+
+    const rowSolde = creerEl("div", {}, "display:flex;justify-content:space-between;align-items:center;border-top:1px solid rgba(255,255,255,0.15);padding-top:10px;");
+    const blocS = creerEl("div");
+    blocS.appendChild(creerEl("span", { textContent: "Mon Portefeuille" }, "font-size:11px;opacity:0.8;"));
+    blocS.appendChild(creerEl("div", { textContent: soldeEleve + " FCFA" }, "font-size:20px;font-weight:900;"));
+    rowSolde.appendChild(blocS);
+    rowSolde.appendChild(creerEl("button", {
+        type: "button", textContent: "+ Recharger",
+        onclick: function() { fermerModal("modalProfilEleve"); ouvrirModal("modalDepotEleve"); }
+    }, "background:#facc15;color:#1e1b4b;border:none;padding:8px 12px;border-radius:10px;font-weight:800;font-size:12px;"));
+    carte.appendChild(rowSolde);
+    box.appendChild(carte);
+
+    box.appendChild(creerEl("h4", { textContent: "📜 Mon Historique" }, "font-size:13px;margin:6px 0;"));
+    const listeZone = creerEl("div", {}, "max-height:170px;overflow-y:auto;margin-bottom:12px;");
+    if (hist.length === 0) {
+        listeZone.appendChild(creerEl("p", { textContent: "Aucune activité enregistrée pour le moment." }, "font-size:12px;color:#64748b;text-align:center;padding:10px;"));
+    } else {
+        hist.forEach(function(h) {
+            const item = creerEl("div", {}, "display:flex;justify-content:space-between;padding:8px;background:#f8fafc;border-radius:10px;margin-bottom:6px;font-size:12px;");
+            item.appendChild(creerEl("span", { textContent: h.titre + " (" + h.date + ")" }));
+            item.appendChild(creerEl("strong", { textContent: h.montant + " F" }, "color:#4f46e5;"));
+            listeZone.appendChild(item);
+        });
+    }
+    box.appendChild(listeZone);
+
+    box.appendChild(creerEl("button", {
+        type: "button", textContent: "🚪 Se déconnecter de mon compte", onclick: deconnecterSession
+    }, "width:100%;background:#fee2e2;color:#dc2626;border:none;padding:10px;border-radius:10px;font-weight:700;font-size:12px;"));
+    mod.appendChild(box);
+    mod.classList.add("active");
+}
+/* ==========================================================================
+   BLOC 3B : CATALOGUES, LIVE PLEIN ÉCRAN RÉDUCTIBLE & NOTATION 5 ÉTOILES
+   ========================================================================== */
 function chargerPlateformeOfficielle() {
     const estProf = infoEleveCourant && infoEleveCourant.classe === "TOUTES_CLASSES";
     const classeEl = (infoEleveCourant && infoEleveCourant.classe ? infoEleveCourant.classe : "").toLowerCase();
@@ -560,7 +686,8 @@ function chargerPlateformeOfficielle() {
             topRow.appendChild(avWrap);
 
             const infoP = creerEl("div");
-                        infoP.appendChild(creerEl("div", {
+            infoP.appendChild(creerEl("strong", { textContent: p.nom + " ⭐ " + p.note }));
+            infoP.appendChild(creerEl("div", {
                 textContent: p.enLigne ? "🟢 En ligne (Appel vidéo dispo)" : "⚪ Hors ligne"
             }, "font-size:11px;font-weight:800;color:" + (p.enLigne ? "#059669" : "#64748b") + ";"));
             topRow.appendChild(infoP);
@@ -576,9 +703,7 @@ function chargerPlateformeOfficielle() {
         });
     }
 }
-/* ==========================================================================
-   BLOC 5A : LIVE PLEIN ÉCRAN RÉDUCTIBLE + ÉVALUATION 5 ÉTOILES
-   ========================================================================== */
+
 function ouvrirLivePleinEcran(titre, prof, prix) {
     let salle = document.getElementById("salleVideoPleinEcran");
     if (!salle) {
@@ -674,7 +799,7 @@ function ouvrirModaleConfirmationCours(prix, nomProf) {
     box.appendChild(starsRow);
     box.appendChild(creerEl("p", { id: "labelNoteEtoile", textContent: "5/5 ⭐ (80% versés au prof • 20% plateforme)" }, "font-weight:700;font-size:12px;color:#4f46e5;margin-bottom:10px;"));
     box.appendChild(creerEl("input", { id: "texteAvisPublic", type: "text", placeholder: "Votre avis public sur le professeur..." }));
-    box.appendChild(creerEl("button", {
+        box.appendChild(creerEl("button", {
         type: "button", className: "btn btn-primary", textContent: "Confirmer ma note et le paiement",
         onclick: function() {
             const taux = noteEtoileChoisie <= 2 ? 0.50 : 0.80;
@@ -686,8 +811,10 @@ function ouvrirModaleConfirmationCours(prix, nomProf) {
     mod.appendChild(box);
     mod.classList.add("active");
 }
+
+
 /* ==========================================================================
-   BLOC 5B : ÉDITEUR DOCUMENT OFFICIEL + BULLE ASSISTIVETOUCH IA + DÉMARRAGE
+   BLOC 3C-1 : ÉDITEUR DOCUMENT OFFICIEL + IMPORT PDF
    ========================================================================== */
 function ouvrirEditeurDocumentCours() {
     let ed = document.getElementById("editeurDocumentOfficiel");
@@ -754,280 +881,39 @@ function ouvrirEditeurDocumentCours() {
         }
     }, "width:100%;margin-top:10px;padding:13px;"));
 }
-
-function creerBulleAssistiveIA() {
-    if (document.getElementById("bulleAssistiveIA")) return;
-    const b = creerEl("div", { id: "bulleAssistiveIA", textContent: "🤖" }, "position:fixed;bottom:24px;right:18px;width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#6366f1,#1e1b4b);color:#fff;font-size:24px;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 25px rgba(30,27,75,0.45),inset 0 0 0 2px rgba(255,255,255,0.35);z-index:99999;cursor:grab;touch-action:none;user-select:none;");
-    let bouge = false;
-    b.addEventListener("touchmove", function(e) {
-        bouge = true;
-        const t = e.touches.item(0);
-        if (t) {
-            b.style.left = Math.max(8, Math.min(window.innerWidth - 60, t.clientX - 26)) + "px";
-            b.style.top = Math.max(8, Math.min(window.innerHeight - 60, t.clientY - 26)) + "px";
-            b.style.right = "auto";
-            b.style.bottom = "auto";
-        }
-    }, { passive: true });
-    b.addEventListener("click", function() {
-        if (bouge) { bouge = false; return; }
-        afficherMessagePro("Assistant IA EduSavoir CI", "• Recharger : cliquez sur '+ Dépôt' en haut.\n• Code Email : vérifiez votre boîte Gmail (et Spams).\n• Professeur : cliquez sur 'Rédiger / Importer un Cours'.", "info");
-    });
-    document.body.appendChild(b);
-}
-
-window.addEventListener("load", function() {
-    creerBulleAssistiveIA();
-    const saved = localStorage.getItem("edusavoir_session");
-    if (saved) {
-        try {
-            const u = JSON.parse(saved);
-            if (u && u.telephone) ouvrirSessionExacte(u);
-        } catch (e) {}
-    } else {
-        allerEcran("ecranBienvenue");
-    }
-});
 /* ==========================================================================
-   EXTENSION COMPLETE : TOUS LES BOUTONS, ONGLETS, DÉPÔT, PDG & EXEMPLES
+   BLOC 3C-2 : ONGLETS, DÉPÔT, PDG, BULLE IA DÉPLAÇABLE & DÉMARRAGE
    ========================================================================== */
-
-// 1. GESTION DES ONGLETS DE L'ESPACE ÉLÈVE / COLLÈGUES (Lives, Profs, Bibliothèque)
 function changerOnglet(nomOnglet, btnClique) {
-    document.querySelectorAll(".tab-content, [id^='tab']").forEach(function(t) {
-        if (t.id && t.id.startsWith("tab")) t.style.display = "none";
-    });
-    document.querySelectorAll(".tab-btn, .tabs-bar button").forEach(function(b) {
-        b.classList.remove("active");
-    });
+    document.querySelectorAll("[id^='tab']").forEach(function(t) { t.style.display = "none"; });
+    document.querySelectorAll(".tab-btn").forEach(function(b) { b.classList.remove("active"); });
     const cible = document.getElementById("tab" + nomOnglet) || document.getElementById(nomOnglet);
     if (cible) cible.style.display = "block";
     if (btnClique) btnClique.classList.add("active");
     chargerPlateformeOfficielle();
 }
 
-// 2. GESTION DU DÉPÔT MOBILE MONEY (WAVE, ORANGE, MTN, MOOV)
+function filtrerTout() { chargerPlateformeOfficielle(); }
+function ouvrirProfilEleve() { ouvrirDashboardEleveComplet(); }
+function validerConnexion() { connexionRapide(); }
+
 function validerDepotEleve() {
     const montantEl = document.getElementById("montantDepot") || document.querySelector("#modalDepotEleve input[type='number']");
-    const opEl = document.getElementById("operateurDepot") || document.querySelector("#modalDepotEleve select");
     const montant = parseInt(montantEl ? montantEl.value : "2000", 10);
-    const op = opEl ? opEl.value : "Wave CI";
-
-    if (!montant || montant < 500) {
-        return afficherMessagePro("Montant invalide", "Le dépôt minimum sur EduSavoir CI est de 500 FCFA.", "erreur");
-    }
-
+    if (!montant || montant < 500) return afficherMessagePro("Montant invalide", "Dépôt minimum : 500 FCFA.", "erreur");
     soldeEleve = (soldeEleve || 0) + montant;
     const topSolde = document.getElementById("topSoldeEleve");
     if (topSolde) topSolde.innerText = soldeEleve;
-
-    // Enregistre dans l'historique de l'élève
-    const email = (utilisateurActif && utilisateurActif.telephone) ? utilisateurActif.telephone : "invite";
-    const hist = JSON.parse(localStorage.getItem("edusavoir_hist_" + email) || "[]");
-    hist.unshift({
-        type: "Dépôt",
-        titre: "Rechargement " + op,
-        montant: "+" + montant,
-        date: new Date().toLocaleDateString("fr-FR")
-    });
-    localStorage.setItem("edusavoir_hist_" + email, JSON.stringify(hist));
-
-    // Met à jour le solde dans Supabase si connecté
-    if (utilisateurActif && utilisateurActif.telephone) {
-        utilisateurActif.solde = soldeEleve;
-        localStorage.setItem("edusavoir_session", JSON.stringify(utilisateurActif));
-        sauvegarderDB("utilisateurs", { telephone: utilisateurActif.telephone, solde: soldeEleve }, "telephone");
-    }
-
     fermerModal("modalDepotEleve");
-    afficherMessagePro("Dépôt confirmé", "Votre compte a été crédité de +" + montant + " FCFA via " + op + ".\nNouveau solde : " + soldeEleve + " FCFA.", "succes");
+    afficherMessagePro("Dépôt confirmé", "Votre solde a été crédité de +" + montant + " FCFA.", "succes");
 }
+function confirmerDepotEleve() { validerDepotEleve(); }
 
-// 3. ACCÈS DIRECTION GÉNÉRALE (PDG) SÉCURISÉ PAR RÔLE ADMIN SUPABASE (7 CLICS LOGO)
-let clicsLogoPDG = 0;
-window.addEventListener("load", function() {
-    const logo = document.getElementById("secretLogo");
-    if (logo) {
-        logo.style.cursor = "pointer";
-        logo.addEventListener("click", function() {
-            clicsLogoPDG++;
-            if (clicsLogoPDG >= 5) {
-                clicsLogoPDG = 0;
-                if (utilisateurActif && utilisateurActif.role === "admin") {
-                    chargerPanneauAdminPDG();
-                    allerEcran("ecranAdmin");
-                } else {
-                    afficherMessagePro(
-                        "Accès Réservé Direction Générale",
-                        "Connectez-vous d'abord avec votre compte Administrateur (nguessanpierremarie7@gmail.com) puis touchez 5 fois le logo EduSavoir CI.",
-                        "info"
-                    );
-                }
-            }
-        });
-    }
-});
-
-async function chargerPanneauAdminPDG() {
-    const adminZone = document.getElementById("ecranAdmin");
-    if (!adminZone) return;
-    try {
-        const res = await fetch(SB_URL + "/rest/v1/utilisateurs?select=*&order=created_at.desc", {
-            headers: { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY }
-        });
-        const users = await res.json();
-        const liste = adminZone.querySelector("#listeUtilisateursAdmin") || adminZone;
-        const bloc = creerEl("div", { id: "blocAdminSupabase" }, "margin-top:16px;background:#fff;padding:16px;border-radius:16px;");
-        bloc.appendChild(creerEl("h3", { textContent: "👑 Direction Générale — Utilisateurs Inscrits (" + (users ? users.length : 0) + ")" }, "margin-bottom:10px;"));
-
-        if (Array.isArray(users)) {
-            users.forEach(function(u) {
-                const row = creerEl("div", {}, "display:flex;justify-content:space-between;align-items:center;padding:8px;border-bottom:1px solid #f1f5f9;font-size:12px;");
-                row.appendChild(creerEl("div", { textContent: (u.prenom || "") + " " + (u.nom || "") + " • " + (u.role || "") + " (" + (u.telephone || "") + ")" }));
-                row.appendChild(creerEl("span", { textContent: u.statut || "actif" }, "font-weight:800;color:" + (u.statut === "banni" ? "#ef4444" : "#10b981") + ";"));
-                bloc.appendChild(row);
-            });
-        }
-        const ancien = document.getElementById("blocAdminSupabase");
-        if (ancien) ancien.remove();
-        liste.appendChild(bloc);
-    } catch (e) {}
-}
-/* === EXTENSION B : BOUTON APERÇU DÉMO + BULLE IA DÉPLAÇABLE PC & MOBILE === */
-
-// Permet de prévisualiser tous les écrans (Lives, Appels vidéo, Cours) même avant inscription
 function ouvrirApercuDemoPlateforme() {
     infoEleveCourant = { nom: "Visiteur Démo", tel: "demo", classe: "TOUTES_CLASSES" };
     chargerPlateformeOfficielle();
     allerEcran("ecranOfficiel");
 }
-
-// Améliore la bulle IA pour qu'elle soit déplaçable à la souris (PC) ET au doigt (iPhone)
-window.addEventListener("load", function() {
-    const ancien = document.getElementById("bulleAssistiveIA");
-    if (ancien) ancien.remove();
-
-    const b = creerEl("div", { id: "bulleAssistiveIA", textContent: "🤖" }, "position:fixed;bottom:24px;right:18px;width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#6366f1,#1e1b4b);color:#fff;font-size:24px;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 25px rgba(30,27,75,0.45),inset 0 0 0 2px rgba(255,255,255,0.35);z-index:99999;cursor:grab;touch-action:none;user-select:none;");
-    let bouge = false;
-    let glissePC = false;
-
-    b.addEventListener("touchmove", function(e) {
-        bouge = true;
-        const t = e.touches.item(0);
-        if (t) {
-            b.style.left = Math.max(8, Math.min(window.innerWidth - 62, t.clientX - 27)) + "px";
-            b.style.top = Math.max(8, Math.min(window.innerHeight - 62, t.clientY - 27)) + "px";
-            b.style.right = "auto";
-            b.style.bottom = "auto";
-        }
-    }, { passive: true });
-
-    b.addEventListener("mousedown", function() { glissePC = true; bouge = false; });
-    window.addEventListener("mousemove", function(e) {
-        if (!glissePC) return;
-        bouge = true;
-        b.style.left = Math.max(8, Math.min(window.innerWidth - 62, e.clientX - 27)) + "px";
-        b.style.top = Math.max(8, Math.min(window.innerHeight - 62, e.clientY - 27)) + "px";
-        b.style.right = "auto";
-        b.style.bottom = "auto";
-    });
-    window.addEventListener("mouseup", function() { glissePC = false; });
-
-    b.addEventListener("click", function() {
-        if (bouge) { bouge = false; return; }
-        let mod = document.getElementById("modalMenuAssistantIA");
-        if (!mod) {
-            mod = creerEl("div", { id: "modalMenuAssistantIA", className: "modal" });
-            document.body.appendChild(mod);
-        }
-        mod.innerHTML = "";
-        const box = creerEl("div", { className: "modal-box" }, "max-width:400px;");
-        box.appendChild(creerEl("h3", { textContent: "🤖 Assistant IA EduSavoir CI" }, "margin-bottom:8px;"));
-        box.appendChild(creerEl("p", { textContent: "Comment puis-je vous aider aujourd'hui ?" }, "font-size:13px;color:#64748b;margin-bottom:12px;"));
-
-        box.appendChild(creerEl("button", {
-            type: "button", className: "btn btn-primary", textContent: "👀 Explorer les Lives & Profs (Aperçu Écrans)",
-            onclick: function() { fermerModal("modalMenuAssistantIA"); ouvrirApercuDemoPlateforme(); }
-        }, "width:100%;margin-bottom:8px;"));
-
-        box.appendChild(creerEl("button", {
-            type: "button", className: "btn btn-outline", textContent: "💳 Comment recharger mon solde ?",
-            onclick: function() {
-                fermerModal("modalMenuAssistantIA");
-                afficherMessagePro("Rechargement Mobile Money", "Cliquez sur '+ Dépôt' en haut à droite, choisissez votre montant en FCFA et validez avec Wave, Orange Money, MTN ou Moov.", "info");
-            }
-        }, "width:100%;margin-bottom:8px;"));
-
-        box.appendChild(creerEl("button", {
-            type: "button", className: "btn btn-outline", textContent: "🎓 Ouvrir mon Tableau de Bord",
-            onclick: function() {
-                fermerModal("modalMenuAssistantIA");
-                if (utilisateurActif && utilisateurActif.role !== "eleve") allerEcran("ecranDashboardProf");
-                else ouvrirDashboardEleveComplet();
-            }
-        }, "width:100%;margin-bottom:8px;"));
-
-        box.appendChild(creerEl("button", {
-            type: "button", textContent: "Fermer", onclick: function() { fermerModal("modalMenuAssistantIA"); }
-        }, "width:100%;background:#f1f5f9;padding:9px;border-radius:10px;font-weight:700;"));
-
-        mod.appendChild(box);
-        mod.classList.add("active");
-    });
-
-    document.body.appendChild(b);
-});
-
-// Active automatiquement les boutons de dépôt existants dans index.html
-document.addEventListener("click", function(e) {
-    const btn = e.target.closest("button");
-    if (!btn) return;
-    const txt = (btn.innerText || "").toLowerCase();
-    if (txt.includes("confirmer le dépôt") || txt.includes("valider le dépôt")) {
-        validerDepotEleve();
-    }
-});
-/* ==========================================================================
-   CORRECTIF CLIC BULLE IA IPHONE + PONT UNIVERSEL DES BOUTONS INDEX.HTML
-   ========================================================================== */
-
-// 1. Répare la bulle AssistiveTouch IA (distingue le vrai clic du glissement au doigt)
-(function() {
-    const ancien = document.getElementById("bulleAssistiveIA");
-    if (ancien) ancien.remove();
-
-    const b = creerEl("div", { id: "bulleAssistiveIA", textContent: "🤖" }, "position:fixed;bottom:24px;right:18px;width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#6366f1,#1e1b4b);color:#fff;font-size:24px;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 25px rgba(30,27,75,0.45),inset 0 0 0 2px rgba(255,255,255,0.35);z-index:999999;cursor:pointer;touch-action:none;user-select:none;");
-
-    let startX = 0, startY = 0, aGlisse = false, enCours = false;
-
-    function debut(x, y) {
-        startX = x; startY = y; aGlisse = false; enCours = true;
-    }
-    function mouvement(x, y) {
-        if (!enCours) return;
-        if (Math.abs(x - startX) > 8 || Math.abs(y - startY) > 8) {
-            aGlisse = true;
-            b.style.left = Math.max(8, Math.min(window.innerWidth - 62, x - 27)) + "px";
-            b.style.top = Math.max(8, Math.min(window.innerHeight - 62, y - 27)) + "px";
-            b.style.right = "auto";
-            b.style.bottom = "auto";
-        }
-    }
-    function fin() {
-        enCours = false;
-        if (!aGlisse) ouvrirMenuAssistantIA();
-    }
-
-    b.addEventListener("touchstart", function(e) { const t = e.touches.item(0); if (t) debut(t.clientX, t.clientY); }, { passive: true });
-    b.addEventListener("touchmove", function(e) { const t = e.touches.item(0); if (t) mouvement(t.clientX, t.clientY); }, { passive: true });
-    b.addEventListener("touchend", function(e) { e.preventDefault(); fin(); });
-
-    b.addEventListener("mousedown", function(e) { debut(e.clientX, e.clientY); });
-    window.addEventListener("mousemove", function(e) { mouvement(e.clientX, e.clientY); });
-    window.addEventListener("mouseup", function() { if (enCours) fin(); });
-
-    document.body.appendChild(b);
-})();
 
 function ouvrirMenuAssistantIA() {
     let mod = document.getElementById("modalMenuAssistantIA");
@@ -1038,48 +924,57 @@ function ouvrirMenuAssistantIA() {
     mod.innerHTML = "";
     const box = creerEl("div", { className: "modal-box" }, "max-width:400px;");
     box.appendChild(creerEl("h3", { textContent: "🤖 Assistant IA EduSavoir CI" }, "margin-bottom:8px;"));
-    box.appendChild(creerEl("p", { textContent: "Choisissez une action directe :" }, "font-size:13px;color:#64748b;margin-bottom:12px;"));
-
     box.appendChild(creerEl("button", {
         type: "button", className: "btn btn-primary", textContent: "👀 Aperçu des Écrans (Lives, Profs, Vidéo)",
         onclick: function() { fermerModal("modalMenuAssistantIA"); ouvrirApercuDemoPlateforme(); }
     }, "width:100%;margin-bottom:8px;"));
-
-    box.appendChild(creerEl("button", {
-        type: "button", className: "btn btn-outline", textContent: "💳 Recharger mon solde (+ Dépôt)",
-        onclick: function() { fermerModal("modalMenuAssistantIA"); ouvrirModal("modalDepotEleve"); }
-    }, "width:100%;margin-bottom:8px;"));
-
     box.appendChild(creerEl("button", {
         type: "button", className: "btn btn-outline", textContent: "🎓 Mon Tableau de Bord / Déconnexion",
-        onclick: function() {
-            fermerModal("modalMenuAssistantIA");
-            if (utilisateurActif && utilisateurActif.role !== "eleve") allerEcran("ecranDashboardProf");
-            else ouvrirDashboardEleveComplet();
-        }
+        onclick: function() { fermerModal("modalMenuAssistantIA"); ouvrirDashboardEleveComplet(); }
     }, "width:100%;margin-bottom:8px;"));
-
     box.appendChild(creerEl("button", {
         type: "button", textContent: "Fermer", onclick: function() { fermerModal("modalMenuAssistantIA"); }
     }, "width:100%;background:#f1f5f9;padding:9px;border-radius:10px;font-weight:700;"));
-
     mod.appendChild(box);
     mod.classList.add("active");
 }
 
-// 2. Pont universel pour tous les boutons de index.html
-function filtrerTout() { chargerPlateformeOfficielle(); }
-function ouvrirProfilEleve() { ouvrirDashboardEleveComplet(); }
-function validerConnexion() { connexionRapide(); }
-function confirmerDepotEleve() { validerDepotEleve(); }
-/* === DÉBLOCAGE IMMÉDIAT DES CLICS & MODALES INVISIBLES === */
-document.querySelectorAll(".modal").forEach(function(m) {
-    if (!m.classList.contains("active")) m.style.pointerEvents = "none";
-});
-document.addEventListener("click", function(e) {
-    const b = e.target.closest("button, .choice-card, .auth-btn, a");
-    if (b && !b.onclick && !b.getAttribute("onclick")) {
-        afficherMessagePro("Bouton détecté", "Nom du bouton : " + (b.innerText || b.id || "sans nom"), "info");
+function creerBulleAssistiveIA() {
+    if (document.getElementById("bulleAssistiveIA")) return;
+    const b = creerEl("div", { id: "bulleAssistiveIA", textContent: "🤖" }, "position:fixed;bottom:24px;right:18px;width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#6366f1,#1e1b4b);color:#fff;font-size:24px;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 25px rgba(30,27,75,0.45),inset 0 0 0 2px rgba(255,255,255,0.35);z-index:999999;cursor:pointer;touch-action:none;user-select:none;");
+    let startX = 0, startY = 0, aGlisse = false, enCours = false;
+    b.addEventListener("touchstart", function(e) { const t = e.touches.item(0); if (t) { startX = t.clientX; startY = t.clientY; aGlisse = false; enCours = true; } }, { passive: true });
+    b.addEventListener("touchmove", function(e) {
+        if (!enCours) return;
+        const t = e.touches.item(0);
+        if (t && (Math.abs(t.clientX - startX) > 8 || Math.abs(t.clientY - startY) > 8)) {
+            aGlisse = true;
+            b.style.left = Math.max(8, Math.min(window.innerWidth - 62, t.clientX - 27)) + "px";
+            b.style.top = Math.max(8, Math.min(window.innerHeight - 62, t.clientY - 27)) + "px";
+            b.style.right = "auto"; b.style.bottom = "auto";
+        }
+    }, { passive: true });
+    b.addEventListener("touchend", function(e) { e.preventDefault(); enCours = false; if (!aGlisse) ouvrirMenuAssistantIA(); });
+    b.addEventListener("click", function() { if (!aGlisse) ouvrirMenuAssistantIA(); });
+    document.body.appendChild(b);
+}
+
+window.addEventListener("load", function() {
+    creerBulleAssistiveIA();
+    const logo = document.getElementById("secretLogo");
+    let clics = 0;
+    if (logo) logo.addEventListener("click", function() {
+        clics++;
+        if (clics >= 5) {
+            clics = 0;
+            if (utilisateurActif && utilisateurActif.role === "admin") allerEcran("ecranAdmin");
+            else afficherMessagePro("Direction Générale", "Connectez-vous avec votre compte Administrateur puis touchez 5 fois le logo.", "info");
+        }
+    });
+    const saved = localStorage.getItem("edusavoir_session");
+    if (saved) {
+        try { const u = JSON.parse(saved); if (u && u.telephone) ouvrirSessionExacte(u); } catch (e) {}
+    } else {
+        allerEcran("ecranBienvenue");
     }
 });
-
