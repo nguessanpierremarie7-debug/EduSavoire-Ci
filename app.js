@@ -978,3 +978,54 @@ window.addEventListener("load", function() {
         allerEcran("ecranBienvenue");
     }
 });
+
+
+/* ==========================================================================
+   CORRECTIF FINAL MOTEUR D'AFFICHAGE & CLICS (INDÉPENDANT DE STYLE.CSS)
+   ========================================================================== */
+(function() {
+    // 1. Force le système d'écrans et de modales en CSS pur (élimine la page vide)
+    const styleFix = document.createElement("style");
+    styleFix.textContent = [
+        ".screen { display: none !important; }",
+        ".screen.active { display: block !important; }",
+        ".modal { display: none !important; position: fixed; inset: 0; background: rgba(15,23,42,0.65); z-index: 99995; align-items: center; justify-content: center; padding: 16px; }",
+        ".modal.active { display: flex !important; }",
+        ".modal-box { background: #ffffff; color: #0f172a; border-radius: 20px; padding: 20px; width: 100%; max-width: 440px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 50px rgba(0,0,0,0.3); }"
+    ].join("\n");
+    document.head.appendChild(styleFix);
+
+    // 2. Répare le clic tactile sur la bulle AssistiveTouch IA (iPhone + PC)
+    const bulle = document.getElementById("bulleAssistiveIA");
+    if (bulle) {
+        const nouvelleBulle = bulle.cloneNode(true);
+        bulle.parentNode.replaceChild(nouvelleBulle, bulle);
+
+        let sx = 0, sy = 0, moved = false;
+        nouvelleBulle.addEventListener("touchstart", function(e) {
+            const t = e.touches.item(0);
+            if (t) { sx = t.clientX; sy = t.clientY; moved = false; }
+        }, { passive: true });
+
+        nouvelleBulle.addEventListener("touchmove", function(e) {
+            const t = e.touches.item(0);
+            if (t && (Math.abs(t.clientX - sx) > 10 || Math.abs(t.clientY - sy) > 10)) {
+                moved = true;
+                nouvelleBulle.style.left = Math.max(8, Math.min(window.innerWidth - 62, t.clientX - 27)) + "px";
+                nouvelleBulle.style.top = Math.max(8, Math.min(window.innerHeight - 62, t.clientY - 27)) + "px";
+                nouvelleBulle.style.right = "auto";
+                nouvelleBulle.style.bottom = "auto";
+            }
+        }, { passive: true });
+
+        nouvelleBulle.addEventListener("click", function() {
+            if (!moved) ouvrirMenuAssistantIA();
+        });
+    }
+
+    // 3. Affiche l'accueil si non connecté, tout en pré-chargeant les catalogues
+    chargerPlateformeOfficielle();
+    if (!localStorage.getItem("edusavoir_session")) {
+        allerEcran("ecranBienvenue");
+    }
+})();
