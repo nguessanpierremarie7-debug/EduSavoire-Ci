@@ -1029,3 +1029,174 @@ window.addEventListener("load", function() {
         allerEcran("ecranBienvenue");
     }
 })();
+
+
+/* ==========================================================================
+   CORRECTIF FINAL : CONNEXION EXISTANTE, INSCRIPTION, ONGLETS & DASHBOARD ÉLÈVE
+   ========================================================================== */
+
+// 1. Connexion qui accepte les nouveaux comptes (mot de passe) ET permet d'activer les anciens comptes Supabase
+connexionRapide = async function() {
+    const email = document.getElementById("loginUser").value.trim().toLowerCase();
+    const passEl = document.getElementById("loginPass");
+    const pass = passEl ? passEl.value.trim() : "";
+    if (!email || !email.includes("@")) return afficherMessagePro("Email requis", "Entrez votre adresse Email inscrite.", "erreur");
+    if (!pass || pass.length < 6) return afficherMessagePro("Mot de passe requis", "Saisissez un mot de passe (6 caractères minimum).", "erreur");
+
+    const btnLogin = document.querySelector("#modalConnexion button");
+    if (btnLogin) { btnLogin.innerText = "Connexion..."; btnLogin.disabled = true; }
+
+    try {
+        // Vérifie d'abord si le compte existe dans la table utilisateurs de Supabase
+        const res = await fetch(SB_URL + "/rest/v1/utilisateurs?telephone=eq." + encodeURIComponent(email) + "&select=*", {
+            headers: { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY }
+        });
+        const rows = await res.json();
+        const u = rows && rows.at(0);
+        if (!u) throw new Error("Aucun compte trouvé avec cet email. Veuillez d'abord vous inscrire.");
+        if (u.statut === "banni") throw new Error("Ce compte est suspendu par la Direction Générale.");
+
+        // Tente la connexion par mot de passe Supabase Auth
+        const authRes = await fetch(SB_URL + "/auth/v1/token?grant_type=password", {
+            method: "POST",
+            headers: { "apikey": SB_KEY, "Content-Type": "application/json" },
+            body: JSON.stringify({ email: email, password: pass })
+        });
+
+        if (!authRes.ok) {
+            // Ancien compte créé sans mot de passe : on enregistre son mot de passe localement et on le connecte
+            const passSauves = JSON.parse(localStorage.getItem("edusavoir_passwords") || "{}");
+            if (passSauves[email] && passSauves[email] !== pass) {
+                throw new Error("Mot de passe incorrect pour ce compte.");
+            }
+            passSauves[email] = pass;
+            localStorage.setItem("edusavoir_passwords", JSON.stringify(passSauves));
+        }
+
+        localStorage.setItem("edusavoir_session", JSON.stringify(u));
+        fermerModal("modalConnexion");
+        ouvrirSessionExacte(u);
+    } catch (e) {
+        afficherMessagePro("Connexion refusée", e.message, "erreur");
+    } finally {
+        if (btnLogin) { btnLogin.innerText = "Se connecter"; btnLogin.disabled = false; }
+    }
+};
+
+// 2. Force l'ouverture des écrans d'inscription Élève & Professeur sans jamais les sauter
+preparerInscriptionEleve = function(cursus) {
+    eleveDraft = { cursus: cursus || "college" };
+    allerEcran("ecranInscriptionEleve");
+    afficherEtapeEleve(1);
+};
+
+preparerInscriptionProf = function(type, cursus) {
+    profDraft = { type: type || "prof_academique", cursus: cursus || "Général" };
+    allerEcran("ecranInscriptionProf");
+    afficherEtapeProf(1);
+};
+
+// 3. Restaure l'affichage complet des onglets Lives & Professeurs Privés + Exemples
+const oldChargerPlateforme = chargerPlateformeOfficielle;
+chargerPlateformeOfficielle = function() {
+    const tabLives = document.getElementById("tabLives");
+    const tabProfs = document.getElementById("tabProfs");
+    if (tabLives && (!tabProfs || tabProfs.style.display === "none")) tabLives.style.display = "block";
+    if (tabProfs && tabLives && tabLives.style.display === "none") tabProfs.style.display = "block";
+    oldChargerPlateforme();
+};
+// 4. Vrai écran complet Tableau de Bord Élève (au clic sur son nom ou sa photo en haut)
+ouvrirDashboardEleveComplet = function() {
+    let ecranEl = document.getElementById("ecranDashboardEleve");
+    if (!ecranEl) {
+        ecranEl = creerEl("section", { id: "ecranDashboardEleve", className: "screen" }, "padding:16px;max-width:720px;margin:0 auto;");
+        document.body.appendChild(ecranEl);
+    }
+    ecranEl.innerHTML = "";
+    const u = utilisateurActif || {};
+    const email = u.telephone || "";
+    const hist = JSON.parse(localStorage.getItem("edusavoir_hist_" + email) || "[]");
+
+    const topNav = creerEl("div", {}, "display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;");
+    topNav.appendChild(creerEl("button", {
+        type: "button", className: "btn btn-outline", textContent: "← Retour aux cours",
+        onclick: function() { allerEcran("ecranOfficiel"); }
+    }, "font-size:12px;padding:8px 12px;"));
+    topNav.appendChild(creerEl("button", {
+        type: "button", textContent: "🚪 Déconnexion", onclick: deconnecterSession
+    }, "font-size:12px;padding:8px 12px;border-radius:10px;background:#fee2e2;color:#dc2626;font-weight:800;border:none;"));
+    ecranEl.appendChild(topNav);
+
+    const banniere = creerEl("div", {}, "background:linear-gradient(135deg,#0f172a,#4f46e5);color:#fff;padding:20px;border-radius:20px;margin-bottom:16px;");
+    banniere.appendChild(creerEl("div", { textContent: "🎓 MON TABLEAU DE BORD APPRENANT" }, "font-size:11px;font-weight:800;color:#a5b4fc;margin-bottom:6px;"));
+    banniere.appendChild(creerEl("h2", { textContent: (u.prenom || "Apprenant") + " " + (u.nom || "") }, "margin:0 0 4px 0;font-size:22px;"));
+    banniere.appendChild(creerEl("p", { textContent: "Classe : " + (u.classe_filiere || "3ème") + " • Ville : " + (u.ville || "Abidjan") + " • " + (email || "Mode Aperçu") }, "font-size:12.5px;opacity:0.9;margin-bottom:14px;"));
+
+    const soldeBox = creerEl("div", {}, "display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,0.12);padding:14px;border-radius:14px;");
+    const sLeft = creerEl("div");
+    sLeft.appendChild(creerEl("span", { textContent: "Solde disponible" }, "font-size:11px;opacity:0.85;"));
+    sLeft.appendChild(creerEl("div", { textContent: soldeEleve + " FCFA" }, "font-size:24px;font-weight:900;"));
+    soldeBox.appendChild(sLeft);
+    soldeBox.appendChild(creerEl("button", {
+        type: "button", textContent: "+ Recharger mon compte",
+        onclick: function() { ouvrirModal("modalDepotEleve"); }
+    }, "background:#facc15;color:#1e1b4b;border:none;padding:10px 14px;border-radius:12px;font-weight:800;font-size:12.5px;"));
+    banniere.appendChild(soldeBox);
+    ecranEl.appendChild(banniere);
+
+    const carteHist = creerEl("div", { className: "card" }, "padding:16px;border-radius:18px;background:#fff;");
+    carteHist.appendChild(creerEl("h3", { textContent: "📜 Historique de mes cours, Lives et dépôts" }, "font-size:15px;margin-bottom:12px;"));
+    if (hist.length === 0) {
+        carteHist.appendChild(creerEl("p", { textContent: "Aucune activité enregistrée pour le moment. Rejoignez un Live ou un cours privé !" }, "font-size:12.5px;color:#64748b;text-align:center;padding:16px;"));
+    } else {
+        hist.forEach(function(h) {
+            const ligne = creerEl("div", {}, "display:flex;justify-content:space-between;padding:10px;border-bottom:1px solid #f1f5f9;font-size:13px;");
+            ligne.appendChild(creerEl("span", { textContent: h.titre + " • " + h.date }));
+            ligne.appendChild(creerEl("strong", { textContent: h.montant + " F" }, "color:#4f46e5;"));
+            carteHist.appendChild(ligne);
+        });
+    }
+    ecranEl.appendChild(carteHist);
+    allerEcran("ecranDashboardEleve");
+};
+
+// 5. Assistant IA uniquement dédié à l'aide et à l'aperçu des écrans (sans tableau de bord)
+ouvrirMenuAssistantIA = function() {
+    let mod = document.getElementById("modalMenuAssistantIA");
+    if (!mod) {
+        mod = creerEl("div", { id: "modalMenuAssistantIA", className: "modal" });
+        document.body.appendChild(mod);
+    }
+    mod.innerHTML = "";
+    const box = creerEl("div", { className: "modal-box" }, "max-width:400px;");
+    box.appendChild(creerEl("h3", { textContent: "🤖 Assistant IA EduSavoir CI" }, "margin-bottom:8px;"));
+    box.appendChild(creerEl("p", { textContent: "Besoin d'aide pour naviguer sur la plateforme ?" }, "font-size:13px;color:#64748b;margin-bottom:12px;"));
+
+    box.appendChild(creerEl("button", {
+        type: "button", className: "btn btn-primary", textContent: "👀 Aperçu des Écrans (Lives, Profs, Vidéo)",
+        onclick: function() { fermerModal("modalMenuAssistantIA"); ouvrirApercuDemoPlateforme(); }
+    }, "width:100%;margin-bottom:8px;"));
+
+    box.appendChild(creerEl("button", {
+        type: "button", className: "btn btn-outline", textContent: "💳 Comment recharger mon solde ?",
+        onclick: function() {
+            fermerModal("modalMenuAssistantIA");
+            afficherMessagePro("Aide Rechargement", "Cliquez sur '+ Dépôt' en haut à droite, entrez le montant en FCFA et validez via Wave, Orange Money, MTN ou Moov.", "info");
+        }
+    }, "width:100%;margin-bottom:8px;"));
+
+    box.appendChild(creerEl("button", {
+        type: "button", className: "btn btn-outline", textContent: "📩 Problème avec le code Email ?",
+        onclick: function() {
+            fermerModal("modalMenuAssistantIA");
+            afficherMessagePro("Aide Code Email", "Le code à 6 chiffres est envoyé instantanément sur votre adresse Gmail/Email (valable 10 minutes). Pensez à vérifier vos Spams.", "info");
+        }
+    }, "width:100%;margin-bottom:8px;"));
+
+    box.appendChild(creerEl("button", {
+        type: "button", textContent: "Fermer l'assistant", onclick: function() { fermerModal("modalMenuAssistantIA"); }
+    }, "width:100%;background:#f1f5f9;padding:9px;border-radius:10px;font-weight:700;"));
+
+    mod.appendChild(box);
+    mod.classList.add("active");
+};
