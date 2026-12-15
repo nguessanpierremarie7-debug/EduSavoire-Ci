@@ -1200,3 +1200,224 @@ ouvrirMenuAssistantIA = function() {
     mod.appendChild(box);
     mod.classList.add("active");
 };
+
+
+/* ==========================================================================
+   DESIGN PRESTIGE (MAQUETTE MOBILE) + CORRECTION DÉFINITIVE INSCRIPTION
+   ========================================================================== */
+
+// 1. Correction définitive : crée un écran dédié garanti pour l'inscription (ne saute plus jamais)
+function ouvrirEcranInscriptionGaranti(titreSection, initFn) {
+    let sec = document.getElementById("ecranInscriptionGaranti");
+    if (!sec) {
+        sec = creerEl("section", { id: "ecranInscriptionGaranti", className: "screen" }, "padding:16px;max-width:480px;margin:0 auto;");
+        document.body.appendChild(sec);
+    }
+    sec.innerHTML = "";
+    sec.appendChild(creerEl("button", {
+        type: "button", className: "btn btn-outline", textContent: "← Retour",
+        onclick: function() { allerEcran("ecranChoix"); }
+    }, "margin-bottom:14px;font-size:12px;padding:7px 12px;"));
+
+    const carte = creerEl("div", { className: "card" }, "padding:18px;border-radius:18px;background:#ffffff;");
+    carte.appendChild(creerEl("div", { textContent: titreSection }, "font-size:11px;font-weight:800;color:#4f46e5;margin-bottom:6px;"));
+    const zoneForm = creerEl("div", { id: "zoneFormUniversel" });
+    carte.appendChild(zoneForm);
+    sec.appendChild(carte);
+
+    allerEcran("ecranInscriptionGaranti");
+    initFn(zoneForm);
+}
+
+preparerInscriptionEleve = function(cursus) {
+    eleveDraft = { cursus: cursus || "college" };
+    ouvrirEcranInscriptionGaranti("INSCRIPTION ÉLÈVE • CÔTE D'IVOIRE", function() {
+        afficherEtapeEleve(1);
+    });
+};
+
+const oldAfficherEtapeEleve2 = afficherEtapeEleve;
+afficherEtapeEleve = function(etape) {
+    const cible = document.getElementById("zoneFormUniversel") || document.getElementById("formInscription");
+    if (!cible) return;
+    if (cible.id === "zoneFormUniversel") {
+        cible.id = "formInscription";
+        oldAfficherEtapeEleve2(etape);
+        cible.id = "zoneFormUniversel";
+    } else {
+        oldAfficherEtapeEleve2(etape);
+    }
+};
+
+preparerInscriptionProf = function(type, cursus) {
+    profDraft = { type: type || "prof_academique", cursus: cursus || "Général" };
+    ouvrirEcranInscriptionGaranti("INSCRIPTION ENSEIGNANT / FORMATEUR (20 ANS+)", function() {
+        afficherEtapeProf(1);
+    });
+};
+
+const oldAfficherEtapeProf2 = afficherEtapeProf;
+afficherEtapeProf = function(etape) {
+    const cible = document.getElementById("zoneFormUniversel") || document.getElementById("formProfSteps");
+    if (!cible) return;
+    if (cible.id === "zoneFormUniversel") {
+        cible.id = "formProfSteps";
+        oldAfficherEtapeProf2(etape);
+        cible.id = "zoneFormUniversel";
+    } else {
+        oldAfficherEtapeProf2(etape);
+    }
+};
+
+// 2. En-tête Prestige : Cloche 🔔 (Notifications) + Menu 3 traits ☰ + Barre Pilule
+mettreAJourBarreHaut = function(nomPublic, sousTitre, solde, estProf) {
+    const top = document.getElementById("topActions");
+    if (!top) return;
+    top.innerHTML = "";
+
+    // Bouton Cloche Notifications 🔔 avec pastille rouge
+    const btnCloche = creerEl("button", {
+        type: "button", onclick: ouvrirPanneauNotifications
+    }, "position:relative;background:#f8fafc;border:1px solid #e2e8f0;width:38px;height:38px;border-radius:12px;font-size:17px;display:flex;align-items:center;justify-content:center;cursor:pointer;");
+    btnCloche.innerHTML = '🔔<span style="position:absolute;top:6px;right:7px;width:8px;height:8px;background:#ef4444;border-radius:50%;"></span>';
+    top.appendChild(btnCloche);
+
+    // Bouton Menu 3 traits horizontaux ☰
+    const btnMenu = creerEl("button", {
+        type: "button", textContent: "☰", onclick: ouvrirMenuTroisTraits
+    }, "background:#f8fafc;border:1px solid #e2e8f0;width:38px;height:38px;border-radius:12px;font-size:18px;font-weight:800;display:flex;align-items:center;justify-content:center;cursor:pointer;");
+    top.appendChild(btnMenu);
+
+    // Barre Pilule juste en dessous du header (Profil + Solde + Bouton + Dépôt)
+    let pilule = document.getElementById("barrePiluleUtilisateur");
+    if (!pilule) {
+        pilule = creerEl("div", { id: "barrePiluleUtilisateur" }, "display:flex;align-items:center;justify-content:space-between;gap:8px;background:#ffffff;margin:8px 12px;padding:8px 12px;border-radius:18px;box-shadow:0 4px 15px rgba(15,23,42,0.06);border:1px solid #e2e8f0;");
+        const headerEl = document.querySelector("header");
+        if (headerEl && headerEl.parentNode) headerEl.parentNode.insertBefore(pilule, headerEl.nextSibling);
+    }
+    pilule.innerHTML = "";
+    const gauche = creerEl("div", {
+        onclick: function() { if (estProf) allerEcran("ecranDashboardProf"); else ouvrirDashboardEleveComplet(); }
+    }, "display:flex;align-items:center;gap:8px;cursor:pointer;");
+    gauche.innerHTML = renduAvatar(nomPublic, photoUserUpload, "sm", true) + '<strong style="font-size:12.5px;color:#0f172a;">' + esc(nomPublic) + ' (' + esc(sousTitre) + ')</strong>';
+    pilule.appendChild(gauche);
+
+    const droite = creerEl("div", {}, "display:flex;align-items:center;gap:8px;");
+    droite.innerHTML = '<div style="text-align:right;line-height:1.1;"><span style="font-size:10px;color:#64748b;">Solde :</span><br><strong style="font-size:13px;color:#4f46e5;" id="topSoldeEleve">' + solde + ' F</strong></div>';
+    droite.appendChild(creerEl("button", {
+        type: "button", className: "btn btn-primary", textContent: "💳 + Dépôt",
+        onclick: function() { ouvrirModal("modalDepotEleve"); }
+    }, "padding:7px 11px;font-size:11.5px;border-radius:12px;"));
+    pilule.appendChild(droite);
+};
+
+function ouvrirPanneauNotifications() {
+    afficherMessagePro(
+        "🔔 Notifications EduSavoir CI",
+        "• 🔴 Dr. Koné Y. est EN DIRECT : SVT Terminale D (1000 FCFA)\n• 🔴 Sarah B. est EN DIRECT : Technique Vocale & Chant\n• ✅ Bienvenue sur EduSavoir CI ! Activez vos alertes de cours.",
+        "info"
+    );
+}
+
+function ouvrirMenuTroisTraits() {
+    let mod = document.getElementById("modalMenuTroisTraits");
+    if (!mod) {
+        mod = creerEl("div", { id: "modalMenuTroisTraits", className: "modal" });
+        document.body.appendChild(mod);
+    }
+    mod.innerHTML = "";
+    const box = creerEl("div", { className: "modal-box" }, "max-width:380px;");
+    box.appendChild(creerEl("h3", { textContent: "☰ Menu Principal EduSavoir CI" }, "margin-bottom:12px;"));
+
+    const items = new Array(
+        { label: "🏠 Accueil & Lives en Direct", fn: function() { fermerModal("modalMenuTroisTraits"); allerEcran("ecranOfficiel"); } },
+        { label: "🎓 Mon Tableau de Bord & Historique", fn: function() { fermerModal("modalMenuTroisTraits"); if (utilisateurActif && utilisateurActif.role !== "eleve") allerEcran("ecranDashboardProf"); else ouvrirDashboardEleveComplet(); } },
+        { label: "💳 Recharger mon portefeuille (+ Dépôt)", fn: function() { fermerModal("modalMenuTroisTraits"); ouvrirModal("modalDepotEleve"); } },
+        { label: "🤖 Ouvrir l'Assistant IA", fn: function() { fermerModal("modalMenuTroisTraits"); ouvrirMenuAssistantIA(); } },
+        { label: "👑 Direction Générale (Admin PDG)", fn: function() {
+            fermerModal("modalMenuTroisTraits");
+            if (utilisateurActif && utilisateurActif.role === "admin") { chargerPanneauAdminPDG(); allerEcran("ecranAdmin"); }
+            else afficherMessagePro("Accès Administrateur", "Connectez-vous avec votre compte Administrateur pour ouvrir la Direction Générale.", "info");
+        } }
+    );
+    items.forEach(function(it) {
+        box.appendChild(creerEl("button", {
+            type: "button", className: "btn btn-outline", textContent: it.label, onclick: it.fn
+        }, "width:100%;text-align:left;margin-bottom:8px;padding:10px 12px;font-size:13px;"));
+    });
+
+    box.appendChild(creerEl("button", {
+        type: "button", textContent: "🚪 Se déconnecter", onclick: deconnecterSession
+    }, "width:100%;background:#fee2e2;color:#dc2626;border:none;padding:10px;border-radius:10px;font-weight:800;margin-top:4px;"));
+    box.appendChild(creerEl("button", {
+        type: "button", textContent: "Fermer", onclick: function() { fermerModal("modalMenuTroisTraits"); }
+    }, "width:100%;background:#f1f5f9;padding:8px;border-radius:10px;margin-top:6px;font-weight:700;"));
+    mod.appendChild(box);
+    mod.classList.add("active");
+}
+// 3. Barre de Navigation fixe en bas (🏠 Accueil | ▶️ Cours | ⭐ Services | 👤 Mon Compte)
+function installerBarreNavigationBas() {
+    if (document.getElementById("barreNavBasPrestige")) return;
+    document.body.style.paddingBottom = "76px";
+
+    const nav = creerEl("nav", { id: "barreNavBasPrestige" }, "position:fixed;bottom:0;left:0;right:0;height:66px;background:#ffffff;border-top:1px solid #e2e8f0;display:grid;grid-template-columns:repeat(4,1fr);align-items:center;z-index:99985;box-shadow:0 -4px 20px rgba(15,23,42,0.06);");
+
+    const onglets = new Array(
+        { id: "navAccueil", icone: "🏠", label: "Accueil", action: function() {
+            activerOngletBas("navAccueil");
+            if (utilisateurActif || infoEleveCourant) { chargerPlateformeOfficielle(); allerEcran("ecranOfficiel"); }
+            else allerEcran("ecranBienvenue");
+        }},
+        { id: "navCours", icone: "▶️", label: "Cours", action: function() {
+            activerOngletBas("navCours");
+            if (!infoEleveCourant) infoEleveCourant = { nom: "Visiteur", tel: "demo", classe: "TOUTES_CLASSES" };
+            chargerPlateformeOfficielle();
+            allerEcran("ecranOfficiel");
+            const gP = document.getElementById("gridProfs");
+            if (gP) gP.scrollIntoView({ behavior: "smooth" });
+        }},
+        { id: "navServices", icone: "⭐", label: "Services", action: function() {
+            activerOngletBas("navServices");
+            if (!infoEleveCourant) infoEleveCourant = { nom: "Visiteur", tel: "demo", classe: "TOUTES_CLASSES" };
+            chargerPlateformeOfficielle();
+            allerEcran("ecranOfficiel");
+        }},
+        { id: "navCompte", icone: "👤", label: "Mon Compte", action: function() {
+            activerOngletBas("navCompte");
+            if (utilisateurActif && utilisateurActif.role !== "eleve") allerEcran("ecranDashboardProf");
+            else ouvrirDashboardEleveComplet();
+        }}
+    );
+
+    onglets.forEach(function(o, idx) {
+        const btn = creerEl("button", { id: o.id, type: "button", onclick: o.action }, "background:none;border:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;color:" + (idx === 0 ? "#4f46e5" : "#64748b") + ";font-weight:" + (idx === 0 ? "800" : "600") + ";font-size:11px;");
+        btn.appendChild(creerEl("span", { textContent: o.icone }, "font-size:20px;line-height:1;"));
+        btn.appendChild(creerEl("span", { textContent: o.label }));
+        nav.appendChild(btn);
+    });
+    document.body.appendChild(nav);
+}
+
+function activerOngletBas(idActif) {
+    ["navAccueil", "navCours", "navServices", "navCompte"].forEach(function(id) {
+        const el = document.getElementById(id);
+        if (el) {
+            el.style.color = (id === idActif) ? "#4f46e5" : "#64748b";
+            el.style.fontWeight = (id === idActif) ? "800" : "600";
+        }
+    });
+}
+
+// 4. Bannière Prestige "EduSavoir CI — Apprends mieux. Réussis plus." dans ecranOfficiel
+const oldChargerPlateforme3 = chargerPlateformeOfficielle;
+chargerPlateformeOfficielle = function() {
+    const off = document.getElementById("ecranOfficiel");
+    if (off && !document.getElementById("bannierePrestigeHero")) {
+        const hero = creerEl("div", { id: "bannierePrestigeHero" }, "background:linear-gradient(135deg,#090d16,#1e1b4b,#312e81);color:#fff;padding:20px;border-radius:22px;margin:12px;box-shadow:0 12px 30px rgba(30,27,75,0.25);");
+        hero.innerHTML = '<div style="font-size:22px;font-weight:900;line-height:1.2;margin-bottom:6px;">EduSavoir <span style="color:#facc15;">CI</span><br>Apprends mieux.<br><span style="color:#facc15;">Réussis plus.</span></div><p style="font-size:12px;color:#cbd5e1;margin-bottom:12px;">Lives en direct avec aperçu gratuit 15s et professeurs certifiés.</p>';
+        off.prepend(hero);
+    }
+    oldChargerPlateforme3();
+};
+
+installerBarreNavigationBas();
