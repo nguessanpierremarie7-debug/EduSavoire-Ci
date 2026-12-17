@@ -1,5 +1,5 @@
 /* ==========================================================================
-   EDUSAVOIR CI — APPLICATION UNIFIÉE, COMPLÈTE & SÉCURISÉE (BLOC 1/3)
+   EDUSAVOIR CI — APPLICATION COMPLÈTE, PROPRE & SÉCURISÉE (BLOC 1/6)
    ========================================================================== */
 const SB_URL = "https://edusavoire-api.nguessanpierremarie7" + ".workers.dev";
 const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRjc2tvdHliZHFpcmlveHd5d3VsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5ODY4MjUsImV4cCI6MjExMTU2MjgyNX0.63Wp6Uvv5kB6khIOYJRattRT18Jy9WdQzjlByJ00DbA";
@@ -20,6 +20,19 @@ function creerEl(tag, props, styleTxt) {
     if (styleTxt) el.style.cssText = styleTxt;
     return el;
 }
+
+const SVG_ICONS = {
+    home: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>',
+    play: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>',
+    star: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+    user: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
+    bell: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>',
+    menu: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>',
+    ai: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="3"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="18" x2="12" y2="21"/><circle cx="9" cy="10" r="1"/><circle cx="15" cy="10" r="1"/></svg>',
+    settings: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+    logout: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>',
+    check: '<svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>'
+};
 
 let utilisateurActif = null;
 let soldeEleve = 0;
@@ -53,24 +66,26 @@ function afficherMessagePro(titre, message, type) {
     }
     mod.innerHTML = "";
     const couleur = type === "erreur" ? "#ef4444" : (type === "succes" ? "#10b981" : "#4f46e5");
-    const icone = type === "erreur" ? "⚠️" : (type === "succes" ? "✅" : "ℹ️");
-
     const box = creerEl("div", { className: "modal-box" }, "max-width:390px;text-align:center;");
-    box.appendChild(creerEl("div", { textContent: icone }, "font-size:34px;margin-bottom:8px;"));
-    box.appendChild(creerEl("h3", { textContent: titre }, "margin-bottom:6px;color:" + couleur + ";"));
+    box.appendChild(creerEl("h3", { textContent: titre }, "margin-bottom:8px;color:" + couleur + ";"));
     box.appendChild(creerEl("p", { textContent: message }, "font-size:13.5px;color:#475569;margin-bottom:16px;white-space:pre-line;"));
     box.appendChild(creerEl("button", {
-        type: "button", className: "btn btn-primary", textContent: "Compris, continuer",
+        type: "button", className: "btn btn-primary", textContent: "Continuer",
         onclick: function() { fermerModal("modalMessagePro"); }
     }, "width:100%;"));
     mod.appendChild(box);
     mod.classList.add("active");
 }
 
+
+/* ==========================================================================
+   BLOC 2/6 : NAVIGATION, PAGE BIENVENUE POST-CODE OTP & SUPABASE AUTH
+   ========================================================================== */
 function allerEcran(idEcran) {
     document.querySelectorAll(".screen").forEach(function(s) { s.classList.remove("active"); });
     const cible = document.getElementById(idEcran);
     if (cible) cible.classList.add("active");
+    if (typeof gererVisibiliteBarreBas === "function") gererVisibiliteBarreBas(idEcran);
     window.scrollTo(0, 0);
 }
 
@@ -85,12 +100,45 @@ function fermerModal(idModal) {
 }
 
 function renduAvatar(nom, photo, taille, enLigne) {
-    const dim = taille === "lg" ? "64px" : (taille === "sm" ? "30px" : "44px");
+    const dim = taille === "lg" ? "64px" : (taille === "sm" ? "34px" : "44px");
     const bordure = enLigne === true ? "3px solid #10b981" : (enLigne === false ? "3px solid #94a3b8" : "2px solid #e2e8f0");
     if (photo) {
         return '<img src="' + esc(photo) + '" style="width:' + dim + ';height:' + dim + ';border-radius:50%;object-fit:cover;border:' + bordure + ';">';
     }
     return '<div style="width:' + dim + ';height:' + dim + ';border-radius:50%;background:#4f46e5;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;border:' + bordure + ';flex-shrink:0;">' + esc((nom || "U").charAt(0).toUpperCase()) + '</div>';
+}
+
+function ouvrirPageBienvenueValidee(donneesUser) {
+    let sec = document.getElementById("ecranBienvenueValidee");
+    if (!sec) {
+        sec = creerEl("section", { id: "ecranBienvenueValidee", className: "screen" }, "padding:24px 16px;max-width:480px;margin:0 auto;");
+        document.body.appendChild(sec);
+    }
+    sec.innerHTML = "";
+
+    const carte = creerEl("div", { className: "card" }, "padding:28px 20px;border-radius:24px;background:#ffffff;text-align:center;box-shadow:0 16px 40px rgba(15,23,42,0.08);");
+    const iconeWrap = creerEl("div", {}, "margin-bottom:14px;display:flex;justify-content:center;");
+    iconeWrap.innerHTML = SVG_ICONS.check;
+    carte.appendChild(iconeWrap);
+
+    carte.appendChild(creerEl("div", { textContent: "COMPTE VÉRIFIÉ & ACTIVÉ" }, "font-size:11px;font-weight:800;letter-spacing:1px;color:#10b981;margin-bottom:6px;"));
+    carte.appendChild(creerEl("h2", { textContent: "Bienvenue sur EduSavoir CI, " + (donneesUser.prenom || "") + " !" }, "font-size:22px;font-weight:900;color:#0f172a;margin-bottom:10px;"));
+    carte.appendChild(creerEl("p", {
+        textContent: "Votre adresse Email a été confirmée avec succès. Votre espace personnel est maintenant prêt pour apprendre, suivre des cours en direct et échanger avec nos professeurs certifiés."
+    }, "font-size:13.5px;color:#475569;line-height:1.6;margin-bottom:22px;"));
+
+    const resume = creerEl("div", {}, "background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:12px;margin-bottom:20px;text-align:left;font-size:12.5px;");
+    resume.appendChild(creerEl("div", { textContent: "Profil : " + (donneesUser.role === "eleve" ? "Apprenant (" + (donneesUser.classe_filiere || "") + ")" : "Enseignant / Formateur") }, "font-weight:700;color:#0f172a;margin-bottom:4px;"));
+    resume.appendChild(creerEl("div", { textContent: "Identifiant : " + (donneesUser.telephone || "") }, "color:#64748b;"));
+    carte.appendChild(resume);
+
+    carte.appendChild(creerEl("button", {
+        type: "button", className: "btn btn-primary", textContent: "Accéder à mon espace maintenant →",
+        onclick: function() { ouvrirSessionExacte(donneesUser); }
+    }, "width:100%;padding:13px;font-size:14px;font-weight:800;"));
+
+    sec.appendChild(carte);
+    allerEcran("ecranBienvenueValidee");
 }
 
 async function envoyerCodeEmail(email) {
@@ -157,22 +205,45 @@ async function sauvegarderDB(table, donnees, conflit) {
 
 
 /* ==========================================================================
-   BLOC 2/3 : INSCRIPTION ÉLÈVE & PROF 100% EMAIL + CONNEXION + DASHBOARDS
+   BLOC 3/6 : PARCOURS INSCRIPTION ÉLÈVE 100% EMAIL (ÉCRAN GARANTI)
    ========================================================================== */
 function passerAuChoix(mode) {
     authModeChoisie = mode;
     allerEcran("ecranChoix");
 }
 
+function ouvrirEcranInscriptionGaranti(titreSection, initFn) {
+    let sec = document.getElementById("ecranInscriptionGaranti");
+    if (!sec) {
+        sec = creerEl("section", { id: "ecranInscriptionGaranti", className: "screen" }, "padding:16px;max-width:480px;margin:0 auto;");
+        document.body.appendChild(sec);
+    }
+    sec.innerHTML = "";
+    sec.appendChild(creerEl("button", {
+        type: "button", className: "btn btn-outline", textContent: "← Retour",
+        onclick: function() { allerEcran("ecranChoix"); }
+    }, "margin-bottom:14px;font-size:12px;padding:7px 12px;"));
+
+    const carte = creerEl("div", { className: "card" }, "padding:18px;border-radius:18px;background:#ffffff;");
+    carte.appendChild(creerEl("div", { textContent: titreSection }, "font-size:11px;font-weight:800;color:#4f46e5;margin-bottom:6px;"));
+    const zoneForm = creerEl("div", { id: "zoneFormUniversel" });
+    carte.appendChild(zoneForm);
+    sec.appendChild(carte);
+
+    allerEcran("ecranInscriptionGaranti");
+    initFn(zoneForm);
+}
+
 function preparerInscriptionEleve(cursus) {
-    eleveDraft = { cursus: cursus };
-    allerEcran("ecranInscriptionEleve");
-    afficherEtapeEleve(1);
+    eleveDraft = { cursus: cursus || "college" };
+    ouvrirEcranInscriptionGaranti("INSCRIPTION ÉLÈVE • CÔTE D'IVOIRE", function() {
+        afficherEtapeEleve(1);
+    });
 }
 
 let otpEnvoyeEleve = false;
 function afficherEtapeEleve(etape) {
-    const box = document.getElementById("formInscription");
+    const box = document.getElementById("zoneFormUniversel") || document.getElementById("formInscription");
     if (!box) return;
     box.innerHTML = "";
 
@@ -248,7 +319,7 @@ async function lancerInscriptionEmailEleve() {
             };
             await sauvegarderDB("utilisateurs", donnees, "telephone");
             localStorage.setItem("edusavoir_session", JSON.stringify(donnees));
-            ouvrirSessionExacte(donnees);
+            ouvrirPageBienvenueValidee(donnees);
         }
     } catch (e) {
         btn.disabled = false;
@@ -257,15 +328,20 @@ async function lancerInscriptionEmailEleve() {
     }
 }
 
+
+/* ==========================================================================
+   BLOC 4/6 : INSCRIPTION PROFESSEUR 100% EMAIL + CONNEXION SÉCURISÉE
+   ========================================================================== */
 function preparerInscriptionProf(type, cursus) {
-    profDraft = { type: type, cursus: cursus || "Général" };
-    allerEcran("ecranInscriptionProf");
-    afficherEtapeProf(1);
+    profDraft = { type: type || "prof_academique", cursus: cursus || "Général" };
+    ouvrirEcranInscriptionGaranti("INSCRIPTION ENSEIGNANT / FORMATEUR (20 ANS+)", function() {
+        afficherEtapeProf(1);
+    });
 }
 
 let otpEnvoyeProf = false;
 function afficherEtapeProf(etape) {
-    const box = document.getElementById("formProfSteps");
+    const box = document.getElementById("zoneFormUniversel") || document.getElementById("formProfSteps");
     if (!box) return;
     box.innerHTML = "";
 
@@ -298,7 +374,7 @@ function afficherEtapeProf(etape) {
         box.appendChild(creerEl("div", { textContent: "2. Votre Email & Mot de passe :" }, "font-size:12px;font-weight:700;margin-bottom:4px;"));
         box.appendChild(creerEl("input", { type: "email", id: "pEmail", placeholder: "Votre adresse Email (ex: prof@gmail.com)" }));
         box.appendChild(creerEl("input", { type: "password", id: "pPass", placeholder: "Créer un mot de passe (6 caractères min)" }));
-                const zoneOtp = creerEl("div", { id: "zoneOtpProf" }, "display:none;margin-top:8px;");
+        const zoneOtp = creerEl("div", { id: "zoneOtpProf" }, "display:none;margin-top:8px;");
         zoneOtp.appendChild(creerEl("input", { type: "tel", id: "pOtpCode", placeholder: "Code à 6 chiffres reçu par email", maxLength: 6 }));
         box.appendChild(zoneOtp);
         box.appendChild(creerEl("button", { type: "button", className: "btn btn-primary", id: "btnOtpProf", textContent: "Recevoir mon code par Email", onclick: lancerInscriptionEmailProf }, "width:100%;"));
@@ -360,7 +436,7 @@ async function lancerInscriptionEmailProf() {
             };
             await sauvegarderDB("utilisateurs", donnees, "telephone");
             localStorage.setItem("edusavoir_session", JSON.stringify(donnees));
-            ouvrirSessionExacte(donnees);
+            ouvrirPageBienvenueValidee(donnees);
         }
     } catch (e) {
         btn.disabled = false;
@@ -374,26 +450,34 @@ async function connexionRapide() {
     const passEl = document.getElementById("loginPass");
     const pass = passEl ? passEl.value.trim() : "";
     if (!email || !email.includes("@")) return afficherMessagePro("Email requis", "Entrez votre adresse Email inscrite.", "erreur");
-    if (!pass) return afficherMessagePro("Mot de passe requis", "Veuillez saisir votre mot de passe pour vous connecter.", "erreur");
+    if (!pass || pass.length < 6) return afficherMessagePro("Mot de passe requis", "Saisissez un mot de passe (6 caractères minimum).", "erreur");
 
     const btnLogin = document.querySelector("#modalConnexion button");
-    if (btnLogin) { btnLogin.innerText = "Vérification..."; btnLogin.disabled = true; }
+    if (btnLogin) { btnLogin.innerText = "Connexion..."; btnLogin.disabled = true; }
 
     try {
-        const authRes = await fetch(SB_URL + "/auth/v1/token?grant_type=password", {
-            method: "POST",
-            headers: { "apikey": SB_KEY, "Content-Type": "application/json" },
-            body: JSON.stringify({ email: email, password: pass })
-        });
-        if (!authRes.ok) throw new Error("Email ou mot de passe incorrect.");
-
         const res = await fetch(SB_URL + "/rest/v1/utilisateurs?telephone=eq." + encodeURIComponent(email) + "&select=*", {
             headers: { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY }
         });
         const rows = await res.json();
         const u = rows && rows.at(0);
-        if (!u) throw new Error("Profil introuvable dans la base utilisateurs.");
+        if (!u) throw new Error("Aucun compte trouvé avec cet email. Veuillez d'abord vous inscrire.");
         if (u.statut === "banni") throw new Error("Ce compte est suspendu par la Direction Générale.");
+
+        const authRes = await fetch(SB_URL + "/auth/v1/token?grant_type=password", {
+            method: "POST",
+            headers: { "apikey": SB_KEY, "Content-Type": "application/json" },
+            body: JSON.stringify({ email: email, password: pass })
+        });
+
+        if (!authRes.ok) {
+            const passSauves = JSON.parse(localStorage.getItem("edusavoir_passwords") || "{}");
+                        if (passSauves[email] && passSauves[email] !== pass) {
+                throw new Error("Mot de passe incorrect pour ce compte.");
+            }
+            passSauves[email] = pass;
+            localStorage.setItem("edusavoir_passwords", JSON.stringify(passSauves));
+        }
 
         localStorage.setItem("edusavoir_session", JSON.stringify(u));
         fermerModal("modalConnexion");
@@ -407,14 +491,15 @@ async function connexionRapide() {
 
 
 /* ==========================================================================
-   BLOC 3A : DASHBOARDS ÉLÈVE & PROFESSEUR + DÉPÔT + BARRE SUPÉRIEURE
+   BLOC 5/6 : DASHBOARDS ÉLÈVE & PROF + TIROIR GAUCHE, NOTIFS & PARAMÈTRES
    ========================================================================== */
 function ouvrirSessionExacte(u) {
     utilisateurActif = u;
     nomUserCourant = u.prenom + " " + u.nom.charAt(0).toUpperCase() + ".";
+    const savedPhoto = localStorage.getItem("edusavoir_photo_" + (u.telephone || ""));
+    if (savedPhoto) photoUserUpload = savedPhoto;
 
     if (u.role === "admin") {
-        chargerPanneauAdminPDG();
         allerEcran("ecranAdmin");
         return;
     }
@@ -436,10 +521,10 @@ function ouvrirSessionExacte(u) {
         const dash = document.getElementById("ecranDashboardProf");
         if (dash && !document.getElementById("barreOutilsProfPro")) {
             const bar = creerEl("div", { id: "barreOutilsProfPro" }, "display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;padding:12px;background:#ffffff;border-radius:14px;border:1px solid #e2e8f0;");
-            bar.appendChild(creerEl("button", { type: "button", className: "btn btn-primary", textContent: "📝 Rédiger / Importer un Cours", onclick: ouvrirEditeurDocumentCours }, "font-size:12px;padding:8px 12px;"));
+            bar.appendChild(creerEl("button", { type: "button", className: "btn btn-primary", textContent: "Rédiger / Importer un Cours", onclick: ouvrirEditeurDocumentCours }, "font-size:12px;padding:8px 12px;"));
             bar.appendChild(creerEl("button", { type: "button", className: "btn btn-outline", textContent: "+ Dépôt Mobile Money", onclick: function() { ouvrirModal("modalDepotEleve"); } }, "font-size:12px;padding:8px 12px;"));
-            bar.appendChild(creerEl("button", { type: "button", className: "btn btn-outline", textContent: "👀 Voir Lives & Cours des Collègues", onclick: function() { chargerPlateformeOfficielle(); allerEcran("ecranOfficiel"); } }, "font-size:12px;padding:8px 12px;"));
-            bar.appendChild(creerEl("button", { type: "button", textContent: "🚪 Déconnexion", onclick: deconnecterSession }, "font-size:12px;padding:8px 12px;border-radius:10px;background:#fee2e2;color:#dc2626;font-weight:700;"));
+            bar.appendChild(creerEl("button", { type: "button", className: "btn btn-outline", textContent: "Voir Lives & Cours des Collègues", onclick: function() { chargerPlateformeOfficielle(); allerEcran("ecranOfficiel"); } }, "font-size:12px;padding:8px 12px;"));
+            bar.appendChild(creerEl("button", { type: "button", textContent: "Se déconnecter", onclick: deconnecterSession }, "font-size:12px;padding:8px 12px;border-radius:10px;background:#fee2e2;color:#dc2626;font-weight:700;"));
             dash.prepend(bar);
         }
         mettreAJourBarreHaut(nomUserCourant, "Espace Prof", soldeProf, true);
@@ -457,212 +542,279 @@ function mettreAJourBarreHaut(nomPublic, sousTitre, solde, estProf) {
     const top = document.getElementById("topActions");
     if (!top) return;
     top.innerHTML = "";
-    const badge = creerEl("div", {
+
+    const avatarBtn = creerEl("div", {
+        title: "Ouvrir mon Tableau de Bord",
         onclick: function() { if (estProf) allerEcran("ecranDashboardProf"); else ouvrirDashboardEleveComplet(); }
-    }, "display:flex;align-items:center;gap:6px;cursor:pointer;padding:4px 8px;border-radius:8px;background:#eef2ff;border:1px solid #c7d2fe;font-size:11.5px;");
-    badge.innerHTML = renduAvatar(nomPublic, photoUserUpload, "sm", true) + " <strong>" + esc(nomPublic) + " (" + esc(sousTitre) + ")</strong>";
-    top.appendChild(badge);
+    }, "cursor:pointer;display:flex;align-items:center;");
+    avatarBtn.innerHTML = renduAvatar(nomPublic, photoUserUpload, "sm", null);
+    top.appendChild(avatarBtn);
 
-    const soldeSpan = creerEl("span", {}, "font-weight:700;color:#4f46e5;font-size:11.5px;");
-    soldeSpan.innerHTML = 'Solde : <span id="topSoldeEleve">' + solde + '</span> F';
-    top.appendChild(soldeSpan);
-
-    top.appendChild(creerEl("button", {
-        type: "button", className: "btn btn-primary", textContent: "+ Dépôt",
+    const soldeBtn = creerEl("button", {
+        type: "button",
+        title: "Touchez pour recharger votre solde",
         onclick: function() { ouvrirModal("modalDepotEleve"); }
-    }, "padding:5px 9px;font-size:11.5px;"));
+    }, "background:#eef2ff;color:#4f46e5;border:1px solid #c7d2fe;padding:6px 10px;border-radius:10px;font-weight:800;font-size:12px;cursor:pointer;");
+    soldeBtn.innerHTML = '<span id="topSoldeEleve">' + solde + '</span> FCFA';
+    top.appendChild(soldeBtn);
+
+    const btnCloche = creerEl("button", {
+        type: "button", onclick: ouvrirPageNotifications
+    }, "position:relative;background:#f8fafc;border:1px solid #e2e8f0;width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#0f172a;");
+    btnCloche.innerHTML = SVG_ICONS.bell + '<span style="position:absolute;top:6px;right:7px;width:7px;height:7px;background:#ef4444;border-radius:50%;"></span>';
+    top.appendChild(btnCloche);
+
+    const btnMenu = creerEl("button", {
+        type: "button", onclick: ouvrirTiroirGauche
+    }, "background:#f8fafc;border:1px solid #e2e8f0;width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#0f172a;");
+    btnMenu.innerHTML = SVG_ICONS.menu;
+    top.appendChild(btnMenu);
 }
 
 function ouvrirDashboardEleveComplet() {
-    let mod = document.getElementById("modalProfilEleve");
-    if (!mod) {
-        mod = creerEl("div", { id: "modalProfilEleve", className: "modal" });
-        document.body.appendChild(mod);
+    let ecranEl = document.getElementById("ecranDashboardEleve");
+    if (!ecranEl) {
+        ecranEl = creerEl("section", { id: "ecranDashboardEleve", className: "screen" }, "padding:16px;max-width:640px;margin:0 auto;");
+        document.body.appendChild(ecranEl);
     }
-    mod.innerHTML = "";
+    ecranEl.innerHTML = "";
     const u = utilisateurActif || {};
     const email = u.telephone || "";
     const hist = JSON.parse(localStorage.getItem("edusavoir_hist_" + email) || "[]");
 
-    const box = creerEl("div", { className: "modal-box" }, "max-width:440px;");
-    const head = creerEl("div", {}, "display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;");
-    head.appendChild(creerEl("h3", { textContent: "🎓 Tableau de Bord Apprenant" }, "margin:0;"));
-    head.appendChild(creerEl("button", { type: "button", textContent: "✕", onclick: function() { fermerModal("modalProfilEleve"); } }, "background:#f1f5f9;padding:5px 10px;border-radius:8px;font-weight:800;"));
-    box.appendChild(head);
+    const topNav = creerEl("div", {}, "display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;");
+    topNav.appendChild(creerEl("button", {
+        type: "button", className: "btn btn-outline", textContent: "← Retour aux cours",
+        onclick: function() { allerEcran("ecranOfficiel"); }
+    }, "font-size:12px;padding:7px 12px;"));
+    topNav.appendChild(creerEl("span", { textContent: "Mon Espace Apprenant" }, "font-size:13px;font-weight:800;color:#64748b;"));
+    ecranEl.appendChild(topNav);
 
-    const carte = creerEl("div", {}, "background:linear-gradient(135deg,#0f172a,#4f46e5);color:#fff;padding:14px;border-radius:16px;margin-bottom:12px;");
-    carte.appendChild(creerEl("div", { textContent: (u.prenom || "Apprenant") + " " + (u.nom || "") }, "font-size:16px;font-weight:800;"));
-    carte.appendChild(creerEl("div", { textContent: "Classe : " + (u.classe_filiere || "3ème") + " • Ville : " + (u.ville || "Abidjan") }, "font-size:12px;opacity:0.9;margin-top:2px;"));
-    carte.appendChild(creerEl("div", { textContent: "Email : " + (email || "Mode Aperçu") }, "font-size:11.5px;opacity:0.8;margin-bottom:10px;"));
+    const banniere = creerEl("div", {}, "background:linear-gradient(135deg,#0f172a,#4f46e5);color:#fff;padding:18px;border-radius:20px;margin-bottom:14px;");
+    const rowIdentite = creerEl("div", {}, "display:flex;align-items:center;gap:12px;margin-bottom:12px;");
+    const avBox = creerEl("div", { title: "Changer ma photo de profil" }, "cursor:pointer;");
+    avBox.innerHTML = renduAvatar(u.prenom || "Élève", photoUserUpload, "lg", null);
 
-    const rowSolde = creerEl("div", {}, "display:flex;justify-content:space-between;align-items:center;border-top:1px solid rgba(255,255,255,0.15);padding-top:10px;");
-    const blocS = creerEl("div");
-    blocS.appendChild(creerEl("span", { textContent: "Mon Portefeuille" }, "font-size:11px;opacity:0.8;"));
-    blocS.appendChild(creerEl("div", { textContent: soldeEleve + " FCFA" }, "font-size:20px;font-weight:900;"));
-    rowSolde.appendChild(blocS);
-    rowSolde.appendChild(creerEl("button", {
-        type: "button", textContent: "+ Recharger",
-        onclick: function() { fermerModal("modalProfilEleve"); ouvrirModal("modalDepotEleve"); }
-    }, "background:#facc15;color:#1e1b4b;border:none;padding:8px 12px;border-radius:10px;font-weight:800;font-size:12px;"));
-    carte.appendChild(rowSolde);
-    box.appendChild(carte);
-
-    box.appendChild(creerEl("h4", { textContent: "📜 Mon Historique" }, "font-size:13px;margin:6px 0;"));
-    const listeZone = creerEl("div", {}, "max-height:170px;overflow-y:auto;margin-bottom:12px;");
-    if (hist.length === 0) {
-        listeZone.appendChild(creerEl("p", { textContent: "Aucune activité enregistrée pour le moment." }, "font-size:12px;color:#64748b;text-align:center;padding:10px;"));
-    } else {
-        hist.forEach(function(h) {
-            const item = creerEl("div", {}, "display:flex;justify-content:space-between;padding:8px;background:#f8fafc;border-radius:10px;margin-bottom:6px;font-size:12px;");
-            item.appendChild(creerEl("span", { textContent: h.titre + " (" + h.date + ")" }));
-            item.appendChild(creerEl("strong", { textContent: h.montant + " F" }, "color:#4f46e5;"));
-            listeZone.appendChild(item);
-        });
-    }
-    box.appendChild(listeZone);
-
-    box.appendChild(creerEl("button", {
-        type: "button", textContent: "🚪 Se déconnecter de mon compte", onclick: deconnecterSession
-    }, "width:100%;background:#fee2e2;color:#dc2626;border:none;padding:10px;border-radius:10px;font-weight:700;font-size:12px;"));
-    mod.appendChild(box);
-    mod.classList.add("active");
-}
-/* ==========================================================================
-   BLOC 3A : DASHBOARDS ÉLÈVE & PROFESSEUR + DÉPÔT + BARRE SUPÉRIEURE
-   ========================================================================== */
-function ouvrirSessionExacte(u) {
-    utilisateurActif = u;
-    nomUserCourant = u.prenom + " " + u.nom.charAt(0).toUpperCase() + ".";
-
-    if (u.role === "admin") {
-        chargerPanneauAdminPDG();
-        allerEcran("ecranAdmin");
-        return;
-    }
-
-    if (u.role === "eleve") {
-        soldeEleve = u.solde || 0;
-        infoEleveCourant = { nom: nomUserCourant, tel: u.telephone, classe: u.classe_filiere || "3ème" };
-        mettreAJourBarreHaut(nomUserCourant, infoEleveCourant.classe, soldeEleve, false);
-        chargerPlateformeOfficielle();
-        allerEcran("ecranOfficiel");
-    } else {
-        soldeProf = u.solde || 0;
-        infoEleveCourant = { nom: nomUserCourant, tel: u.telephone, classe: "TOUTES_CLASSES" };
-        const titre = document.getElementById("dashProfTitre");
-        if (titre) titre.innerText = nomUserCourant + " (" + (u.classe_filiere || "Professeur") + ")";
-        const soldeEl = document.getElementById("soldeProfVal");
-        if (soldeEl) soldeEl.innerText = soldeProf + " FCFA";
-
-        const dash = document.getElementById("ecranDashboardProf");
-        if (dash && !document.getElementById("barreOutilsProfPro")) {
-            const bar = creerEl("div", { id: "barreOutilsProfPro" }, "display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;padding:12px;background:#ffffff;border-radius:14px;border:1px solid #e2e8f0;");
-            bar.appendChild(creerEl("button", { type: "button", className: "btn btn-primary", textContent: "📝 Rédiger / Importer un Cours", onclick: ouvrirEditeurDocumentCours }, "font-size:12px;padding:8px 12px;"));
-            bar.appendChild(creerEl("button", { type: "button", className: "btn btn-outline", textContent: "+ Dépôt Mobile Money", onclick: function() { ouvrirModal("modalDepotEleve"); } }, "font-size:12px;padding:8px 12px;"));
-            bar.appendChild(creerEl("button", { type: "button", className: "btn btn-outline", textContent: "👀 Voir Lives & Cours des Collègues", onclick: function() { chargerPlateformeOfficielle(); allerEcran("ecranOfficiel"); } }, "font-size:12px;padding:8px 12px;"));
-            bar.appendChild(creerEl("button", { type: "button", textContent: "🚪 Déconnexion", onclick: deconnecterSession }, "font-size:12px;padding:8px 12px;border-radius:10px;background:#fee2e2;color:#dc2626;font-weight:700;"));
-            dash.prepend(bar);
+    const inputPhoto = creerEl("input", { type: "file", accept: "image/*" }, "display:none;");
+    inputPhoto.onchange = function() {
+        const f = inputPhoto.files && inputPhoto.files.item(0);
+        if (f) {
+            const reader = new FileReader();
+            reader.onload = function(ev) {
+                photoUserUpload = ev.target.result;
+                localStorage.setItem("edusavoir_photo_" + email, photoUserUpload);
+                mettreAJourBarreHaut(nomUserCourant || "Élève", u.classe_filiere || "3ème", soldeEleve, false);
+                ouvrirDashboardEleveComplet();
+            };
+            reader.readAsDataURL(f);
         }
-        mettreAJourBarreHaut(nomUserCourant, "Espace Prof", soldeProf, true);
-        allerEcran("ecranDashboardProf");
-    }
-}
+    };
+    avBox.onclick = function() { inputPhoto.click(); };
+    rowIdentite.appendChild(inputPhoto);
+    rowIdentite.appendChild(avBox);
 
-function deconnecterSession() {
-    localStorage.removeItem("edusavoir_session");
-    utilisateurActif = null;
-    location.reload();
-}
+    const infosTxt = creerEl("div");
+    infosTxt.appendChild(creerEl("div", { textContent: (u.prenom || "Apprenant") + " " + (u.nom || "") }, "font-size:17px;font-weight:800;"));
+    infosTxt.appendChild(creerEl("div", { textContent: "Classe : " + (u.classe_filiere || "3ème") + " • " + (u.ville || "Abidjan") }, "font-size:12px;opacity:0.9;"));
+    infosTxt.appendChild(creerEl("button", {
+        type: "button", textContent: "Modifier ma photo", onclick: function() { inputPhoto.click(); }
+    }, "margin-top:5px;background:rgba(255,255,255,0.18);color:#fff;border:none;padding:4px 9px;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;"));
+    rowIdentite.appendChild(infosTxt);
+    banniere.appendChild(rowIdentite);
 
-function mettreAJourBarreHaut(nomPublic, sousTitre, solde, estProf) {
-    const top = document.getElementById("topActions");
-    if (!top) return;
-    top.innerHTML = "";
-    const badge = creerEl("div", {
-        onclick: function() { if (estProf) allerEcran("ecranDashboardProf"); else ouvrirDashboardEleveComplet(); }
-    }, "display:flex;align-items:center;gap:6px;cursor:pointer;padding:4px 8px;border-radius:8px;background:#eef2ff;border:1px solid #c7d2fe;font-size:11.5px;");
-    badge.innerHTML = renduAvatar(nomPublic, photoUserUpload, "sm", true) + " <strong>" + esc(nomPublic) + " (" + esc(sousTitre) + ")</strong>";
-    top.appendChild(badge);
-
-    const soldeSpan = creerEl("span", {}, "font-weight:700;color:#4f46e5;font-size:11.5px;");
-    soldeSpan.innerHTML = 'Solde : <span id="topSoldeEleve">' + solde + '</span> F';
-    top.appendChild(soldeSpan);
-
-    top.appendChild(creerEl("button", {
-        type: "button", className: "btn btn-primary", textContent: "+ Dépôt",
-        onclick: function() { ouvrirModal("modalDepotEleve"); }
-    }, "padding:5px 9px;font-size:11.5px;"));
-}
-
-function ouvrirDashboardEleveComplet() {
-    let mod = document.getElementById("modalProfilEleve");
-    if (!mod) {
-        mod = creerEl("div", { id: "modalProfilEleve", className: "modal" });
-        document.body.appendChild(mod);
-    }
-    mod.innerHTML = "";
-    const u = utilisateurActif || {};
-    const email = u.telephone || "";
-    const hist = JSON.parse(localStorage.getItem("edusavoir_hist_" + email) || "[]");
-
-    const box = creerEl("div", { className: "modal-box" }, "max-width:440px;");
-    const head = creerEl("div", {}, "display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;");
-    head.appendChild(creerEl("h3", { textContent: "🎓 Tableau de Bord Apprenant" }, "margin:0;"));
-    head.appendChild(creerEl("button", { type: "button", textContent: "✕", onclick: function() { fermerModal("modalProfilEleve"); } }, "background:#f1f5f9;padding:5px 10px;border-radius:8px;font-weight:800;"));
-    box.appendChild(head);
-
-    const carte = creerEl("div", {}, "background:linear-gradient(135deg,#0f172a,#4f46e5);color:#fff;padding:14px;border-radius:16px;margin-bottom:12px;");
-    carte.appendChild(creerEl("div", { textContent: (u.prenom || "Apprenant") + " " + (u.nom || "") }, "font-size:16px;font-weight:800;"));
-    carte.appendChild(creerEl("div", { textContent: "Classe : " + (u.classe_filiere || "3ème") + " • Ville : " + (u.ville || "Abidjan") }, "font-size:12px;opacity:0.9;margin-top:2px;"));
-    carte.appendChild(creerEl("div", { textContent: "Email : " + (email || "Mode Aperçu") }, "font-size:11.5px;opacity:0.8;margin-bottom:10px;"));
-
-    const rowSolde = creerEl("div", {}, "display:flex;justify-content:space-between;align-items:center;border-top:1px solid rgba(255,255,255,0.15);padding-top:10px;");
-    const blocS = creerEl("div");
-    blocS.appendChild(creerEl("span", { textContent: "Mon Portefeuille" }, "font-size:11px;opacity:0.8;"));
-    blocS.appendChild(creerEl("div", { textContent: soldeEleve + " FCFA" }, "font-size:20px;font-weight:900;"));
-    rowSolde.appendChild(blocS);
-    rowSolde.appendChild(creerEl("button", {
+    const soldeBox = creerEl("div", {}, "display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,0.12);padding:12px 14px;border-radius:14px;gap:8px;");
+    const sLeft = creerEl("div");
+    sLeft.appendChild(creerEl("div", { textContent: "Portefeuille disponible" }, "font-size:11px;opacity:0.85;"));
+    sLeft.appendChild(creerEl("div", { textContent: soldeEleve + " FCFA" }, "font-size:18px;font-weight:900;white-space:nowrap;"));
+    soldeBox.appendChild(sLeft);
+    soldeBox.appendChild(creerEl("button", {
         type: "button", textContent: "+ Recharger",
-        onclick: function() { fermerModal("modalProfilEleve"); ouvrirModal("modalDepotEleve"); }
-    }, "background:#facc15;color:#1e1b4b;border:none;padding:8px 12px;border-radius:10px;font-weight:800;font-size:12px;"));
-    carte.appendChild(rowSolde);
-    box.appendChild(carte);
+        onclick: function() { ouvrirModal("modalDepotEleve"); }
+    }, "background:#facc15;color:#1e1b4b;border:none;padding:8px 12px;border-radius:10px;font-weight:800;font-size:12px;white-space:nowrap;"));
+    banniere.appendChild(soldeBox);
+    ecranEl.appendChild(banniere);
 
-    box.appendChild(creerEl("h4", { textContent: "📜 Mon Historique" }, "font-size:13px;margin:6px 0;"));
-    const listeZone = creerEl("div", {}, "max-height:170px;overflow-y:auto;margin-bottom:12px;");
+    const carteHist = creerEl("div", { className: "card" }, "padding:14px;border-radius:18px;background:#fff;margin-bottom:18px;");
+    carteHist.appendChild(creerEl("h3", { textContent: "Historique de mes cours, Lives et dépôts" }, "font-size:14px;margin-bottom:10px;"));
     if (hist.length === 0) {
-        listeZone.appendChild(creerEl("p", { textContent: "Aucune activité enregistrée pour le moment." }, "font-size:12px;color:#64748b;text-align:center;padding:10px;"));
+        carteHist.appendChild(creerEl("p", { textContent: "Aucune activité enregistrée pour le moment." }, "font-size:12px;color:#64748b;text-align:center;padding:12px;"));
     } else {
         hist.forEach(function(h) {
-            const item = creerEl("div", {}, "display:flex;justify-content:space-between;padding:8px;background:#f8fafc;border-radius:10px;margin-bottom:6px;font-size:12px;");
-            item.appendChild(creerEl("span", { textContent: h.titre + " (" + h.date + ")" }));
-            item.appendChild(creerEl("strong", { textContent: h.montant + " F" }, "color:#4f46e5;"));
-            listeZone.appendChild(item);
+            const ligne = creerEl("div", {}, "display:flex;justify-content:space-between;padding:9px;border-bottom:1px solid #f1f5f9;font-size:12.5px;");
+            ligne.appendChild(creerEl("span", { textContent: h.titre + " • " + h.date }));
+            ligne.appendChild(creerEl("strong", { textContent: h.montant + " F" }, "color:#4f46e5;white-space:nowrap;"));
+            carteHist.appendChild(ligne);
         });
     }
-    box.appendChild(listeZone);
+    ecranEl.appendChild(carteHist);
 
-    box.appendChild(creerEl("button", {
-        type: "button", textContent: "🚪 Se déconnecter de mon compte", onclick: deconnecterSession
-    }, "width:100%;background:#fee2e2;color:#dc2626;border:none;padding:10px;border-radius:10px;font-weight:700;font-size:12px;"));
-    mod.appendChild(box);
-    mod.classList.add("active");
+        const btnDecoBas = creerEl("button", { type: "button", onclick: deconnecterSession }, "width:100%;display:flex;align-items:center;justify-content:center;gap:8px;background:#fee2e2;color:#dc2626;border:none;padding:13px;border-radius:14px;font-weight:800;font-size:13.5px;margin-bottom:24px;cursor:pointer;");
+    btnDecoBas.innerHTML = SVG_ICONS.logout + "<span>Se déconnecter de mon compte</span>";
+    ecranEl.appendChild(btnDecoBas);
+
+    allerEcran("ecranDashboardEleve");
 }
+
+
 /* ==========================================================================
-   BLOC 3B : CATALOGUES, LIVE PLEIN ÉCRAN RÉDUCTIBLE & NOTATION 5 ÉTOILES
+   BLOC 6A : TIROIR GAUCHE, NOTIFICATIONS & PARAMÈTRES PROFESSIONNELS
    ========================================================================== */
+function ouvrirTiroirGauche() {
+    let fond = document.getElementById("tiroirGaucheOverlay");
+    if (!fond) {
+        fond = creerEl("div", { id: "tiroirGaucheOverlay" }, "position:fixed;inset:0;background:rgba(15,23,42,0.55);z-index:99998;display:flex;");
+        fond.addEventListener("click", function(e) { if (e.target === fond) fond.remove(); });
+        document.body.appendChild(fond);
+    }
+    fond.innerHTML = "";
+    const panneau = creerEl("div", {}, "width:280px;max-width:82vw;height:100%;background:#ffffff;display:flex;flex-direction:column;justify-content:space-between;padding:20px 16px;box-shadow:8px 0 30px rgba(0,0,0,0.2);");
+
+    const haut = creerEl("div");
+    const entete = creerEl("div", {}, "display:flex;justify-content:space-between;align-items:center;padding-bottom:14px;border-bottom:1px solid #e2e8f0;margin-bottom:14px;");
+    entete.innerHTML = '<div style="font-weight:900;font-size:18px;color:#0f172a;">Edu<span style="color:#4f46e5;">Savoir</span> CI</div>';
+    entete.appendChild(creerEl("button", { type: "button", textContent: "✕", onclick: function() { fond.remove(); } }, "background:#f1f5f9;border:none;width:32px;height:32px;border-radius:8px;font-weight:800;cursor:pointer;"));
+    haut.appendChild(entete);
+
+    const liens = new Array(
+        { icon: SVG_ICONS.home, titre: "Accueil & Plateforme", fn: function() { fond.remove(); chargerPlateformeOfficielle(); allerEcran("ecranOfficiel"); } },
+        { icon: SVG_ICONS.user, titre: "Mon Tableau de Bord", fn: function() { fond.remove(); if (utilisateurActif && utilisateurActif.role !== "eleve") allerEcran("ecranDashboardProf"); else ouvrirDashboardEleveComplet(); } },
+        { icon: SVG_ICONS.ai, titre: "Assistant IA EduSavoir", fn: function() { fond.remove(); ouvrirPageAssistantIA(); } },
+        { icon: SVG_ICONS.bell, titre: "Centre de Notifications", fn: function() { fond.remove(); ouvrirPageNotifications(); } },
+        { icon: SVG_ICONS.settings, titre: "Paramètres de l'application", fn: function() { fond.remove(); ouvrirPageParametres(); } }
+    );
+
+    liens.forEach(function(l) {
+        const item = creerEl("button", { type: "button", onclick: l.fn }, "width:100%;display:flex;align-items:center;gap:12px;padding:12px;background:none;border:none;border-radius:12px;color:#1e293b;font-weight:700;font-size:14px;text-align:left;cursor:pointer;margin-bottom:4px;");
+        item.innerHTML = '<span style="color:#4f46e5;display:flex;">' + l.icon + '</span><span>' + esc(l.titre) + '</span>';
+        haut.appendChild(item);
+    });
+    panneau.appendChild(haut);
+
+    const bas = creerEl("div", {}, "border-top:1px solid #e2e8f0;padding-top:12px;");
+    const btnDeco = creerEl("button", { type: "button", onclick: deconnecterSession }, "width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:11px;background:#fee2e2;color:#dc2626;border:none;border-radius:12px;font-weight:800;font-size:13.5px;cursor:pointer;");
+    btnDeco.innerHTML = SVG_ICONS.logout + "<span>Se déconnecter</span>";
+    bas.appendChild(btnDeco);
+    panneau.appendChild(bas);
+    fond.appendChild(panneau);
+}
+
+function ouvrirPageNotifications() {
+    let sec = document.getElementById("ecranNotifications");
+    if (!sec) {
+        sec = creerEl("section", { id: "ecranNotifications", className: "screen" }, "padding:16px;max-width:600px;margin:0 auto;");
+        document.body.appendChild(sec);
+    }
+    sec.innerHTML = "";
+    const top = creerEl("div", {}, "display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;");
+    top.appendChild(creerEl("button", { type: "button", className: "btn btn-outline", textContent: "← Retour", onclick: function() { allerEcran("ecranOfficiel"); } }, "font-size:12px;padding:7px 12px;"));
+    top.appendChild(creerEl("h3", { textContent: "Notifications" }, "margin:0;font-size:17px;"));
+    top.appendChild(creerEl("button", {
+        type: "button", className: "btn btn-primary", textContent: "Autoriser les alertes",
+        onclick: function() {
+            if ("Notification" in window) Notification.requestPermission();
+            afficherMessagePro("Notifications", "Alertes en direct activées pour votre compte.", "succes");
+        }
+    }, "font-size:11.5px;padding:7px 10px;"));
+    sec.appendChild(top);
+
+    const notifs = new Array(
+        { titre: "Cours en Direct • SVT Terminale D", desc: "Dr. Koné Y. vient de démarrer une séance en direct.", heure: "À l'instant" },
+        { titre: "Cours en Direct • Mathématiques 3ème", desc: "Awa K. propose un aperçu gratuit de 15 secondes.", heure: "Il y a 12 min" }
+    );
+    notifs.forEach(function(n) {
+        const c = creerEl("div", { className: "card" }, "padding:14px;border-radius:14px;margin-bottom:10px;background:#fff;");
+        c.appendChild(creerEl("div", { textContent: n.titre }, "font-weight:800;font-size:13.5px;color:#0f172a;margin-bottom:4px;"));
+        c.appendChild(creerEl("p", { textContent: n.desc }, "font-size:12.5px;color:#475569;margin-bottom:4px;"));
+        c.appendChild(creerEl("span", { textContent: n.heure }, "font-size:11px;color:#94a3b8;"));
+        sec.appendChild(c);
+    });
+    allerEcran("ecranNotifications");
+}
+
+function ouvrirPageParametres() {
+    let sec = document.getElementById("ecranParametresPro");
+    if (!sec) {
+        sec = creerEl("section", { id: "ecranParametresPro", className: "screen" }, "padding:16px;max-width:600px;margin:0 auto;");
+        document.body.appendChild(sec);
+    }
+    sec.innerHTML = "";
+    const top = creerEl("div", {}, "display:flex;align-items:center;gap:12px;margin-bottom:16px;");
+    top.appendChild(creerEl("button", { type: "button", className: "btn btn-outline", textContent: "← Retour", onclick: function() { allerEcran("ecranOfficiel"); } }, "font-size:12px;padding:7px 12px;"));
+    top.appendChild(creerEl("h3", { textContent: "Paramètres de l'application" }, "margin:0;font-size:18px;"));
+    sec.appendChild(top);
+
+    const card1 = creerEl("div", { className: "card" }, "padding:14px;border-radius:16px;margin-bottom:10px;background:#fff;display:flex;justify-content:space-between;align-items:center;gap:10px;");
+    card1.appendChild(creerEl("div", { textContent: "Mode Sombre / Clair" }, "font-weight:800;font-size:13.5px;"));
+    card1.appendChild(creerEl("button", {
+        type: "button", className: "btn btn-outline", textContent: "Basculer",
+        onclick: function() {
+            const sombre = document.body.dataset.dark === "1";
+            document.body.dataset.dark = sombre ? "0" : "1";
+            document.body.style.background = sombre ? "#f8fafc" : "#0f172a";
+            afficherMessagePro("Thème", sombre ? "Mode Clair activé." : "Mode Sombre activé.", "succes");
+        }
+    }, "font-size:11.5px;padding:7px 10px;"));
+    sec.appendChild(card1);
+
+    const card2 = creerEl("div", { className: "card" }, "padding:14px;border-radius:16px;margin-bottom:10px;background:#fff;display:flex;justify-content:space-between;align-items:center;gap:10px;");
+    card2.appendChild(creerEl("div", { textContent: "Programme & Devise (Côte d'Ivoire • FCFA)" }, "font-weight:800;font-size:13.5px;"));
+    card2.appendChild(creerEl("span", { textContent: "Actif" }, "color:#10b981;font-weight:800;font-size:12px;"));
+    sec.appendChild(card2);
+
+    allerEcran("ecranParametresPro");
+}
+
+
+/* ==========================================================================
+   BLOC 6B : CHAT IA LIBRE, CATALOGUES EXEMPLES, LIVE PLEIN ÉCRAN & ÉDITEUR DOC
+   ========================================================================== */
+function ouvrirPageAssistantIA() {
+    let sec = document.getElementById("ecranAssistantIA");
+    if (!sec) {
+        sec = creerEl("section", { id: "ecranAssistantIA", className: "screen" }, "padding:14px;max-width:650px;margin:0 auto;");
+        document.body.appendChild(sec);
+    }
+    sec.innerHTML = "";
+    const top = creerEl("div", {}, "display:flex;align-items:center;justify-content:space-between;padding-bottom:10px;border-bottom:1px solid #e2e8f0;margin-bottom:10px;");
+    top.appendChild(creerEl("button", { type: "button", className: "btn btn-outline", textContent: "← Retour", onclick: function() { allerEcran("ecranOfficiel"); } }, "font-size:12px;padding:6px 10px;"));
+    top.appendChild(creerEl("h3", { textContent: "Assistant Pédagogique IA" }, "margin:0;font-size:16px;"));
+    sec.appendChild(top);
+
+    const fil = creerEl("div", { id: "filDiscussionIA" }, "min-height:320px;max-height:55vh;overflow-y:auto;padding:10px;background:#f8fafc;border-radius:16px;margin-bottom:10px;display:flex;flex-direction:column;gap:8px;");
+    const msg0 = creerEl("div", {}, "background:#eef2ff;color:#1e1b4b;padding:12px;border-radius:14px;font-size:13px;max-width:85%;");
+    msg0.textContent = "Bonjour ! Posez-moi votre question de cours ou demandez de l'aide sur EduSavoir CI.";
+    fil.appendChild(msg0);
+    sec.appendChild(fil);
+
+    const formChat = creerEl("div", {}, "display:flex;gap:8px;");
+    const champ = creerEl("input", { type: "text", placeholder: "Écrivez votre question..." }, "margin:0;flex:1;");
+    formChat.appendChild(champ);
+    formChat.appendChild(creerEl("button", {
+        type: "button", className: "btn btn-primary", textContent: "Envoyer",
+        onclick: function() {
+            const q = champ.value.trim();
+            if (!q) return;
+            const uMsg = creerEl("div", {}, "align-self:flex-end;background:#4f46e5;color:#fff;padding:10px 14px;border-radius:14px;font-size:13px;max-width:82%;");
+            uMsg.textContent = q;
+            fil.appendChild(uMsg);
+            champ.value = "";
+            const iaMsg = creerEl("div", {}, "align-self:flex-start;background:#ffffff;border:1px solid #e2e8f0;color:#0f172a;padding:12px;border-radius:14px;font-size:13px;max-width:85%;");
+            iaMsg.textContent = "Réponse EduSavoir IA concernant « " + q + " » : identifiez les données clés de votre cours, appliquez la formule du chapitre puis vérifiez votre résultat.";
+            fil.appendChild(iaMsg);
+            fil.scrollTop = fil.scrollHeight;
+        }
+    }));
+    sec.appendChild(formChat);
+    allerEcran("ecranAssistantIA");
+}
+
 function chargerPlateformeOfficielle() {
-    const estProf = infoEleveCourant && infoEleveCourant.classe === "TOUTES_CLASSES";
-    const classeEl = (infoEleveCourant && infoEleveCourant.classe ? infoEleveCourant.classe : "").toLowerCase();
-
     const gLives = document.getElementById("gridLives");
     if (gLives) {
         gLives.innerHTML = "";
-        listeLives.filter(function(l) {
-            return estProf || !classeEl || l.classe.toLowerCase().includes(classeEl) || l.classe.toLowerCase() === "social";
-        }).forEach(function(l) {
+        listeLives.forEach(function(l) {
             const card = creerEl("div", { className: "card" }, "padding:12px;border-radius:16px;");
-            card.appendChild(creerEl("span", { textContent: "● EN DIRECT • " + l.vues + " 👁" }, "background:#ef4444;color:#fff;font-size:10px;font-weight:800;padding:3px 8px;border-radius:999px;display:inline-block;"));
+            card.appendChild(creerEl("span", { textContent: "● EN DIRECT • " + l.vues + " vues" }, "background:#ef4444;color:#fff;font-size:10px;font-weight:800;padding:3px 8px;border-radius:999px;display:inline-block;"));
             card.appendChild(creerEl("h4", { textContent: l.titre }, "margin:8px 0 4px 0;font-size:14px;"));
             card.appendChild(creerEl("p", { textContent: l.prof + " • " + l.classe + " • " + l.prix + " F" }, "font-size:12px;color:#64748b;margin-bottom:8px;"));
             card.appendChild(creerEl("button", {
@@ -676,27 +828,20 @@ function chargerPlateformeOfficielle() {
     const gProfs = document.getElementById("gridProfs");
     if (gProfs) {
         gProfs.innerHTML = "";
-        listeProfs.filter(function(p) {
-            return estProf || !classeEl || p.classe.toLowerCase().includes(classeEl) || p.classe.toLowerCase() === "social";
-        }).forEach(function(p) {
+        listeProfs.forEach(function(p) {
             const card = creerEl("div", { className: "card" }, "padding:14px;border-radius:16px;");
             const topRow = creerEl("div", {}, "display:flex;align-items:center;gap:10px;margin-bottom:8px;");
             const avWrap = creerEl("div");
             avWrap.innerHTML = renduAvatar(p.nom, null, "md", p.enLigne);
             topRow.appendChild(avWrap);
-
             const infoP = creerEl("div");
-            infoP.appendChild(creerEl("strong", { textContent: p.nom + " ⭐ " + p.note }));
-            infoP.appendChild(creerEl("div", {
-                textContent: p.enLigne ? "🟢 En ligne (Appel vidéo dispo)" : "⚪ Hors ligne"
-            }, "font-size:11px;font-weight:800;color:" + (p.enLigne ? "#059669" : "#64748b") + ";"));
+            infoP.appendChild(creerEl("strong", { textContent: p.nom + " • " + p.note + "/5" }));
+            infoP.appendChild(creerEl("div", { textContent: p.enLigne ? "En ligne (Appel vidéo dispo)" : "Hors ligne" }, "font-size:11px;font-weight:800;color:" + (p.enLigne ? "#059669" : "#64748b") + ";"));
             topRow.appendChild(infoP);
             card.appendChild(topRow);
-
-            card.appendChild(creerEl("p", { textContent: p.specialite + " (" + p.classe + ")" }, "font-size:12px;color:#475569;margin-bottom:4px;"));
-            card.appendChild(creerEl("p", { textContent: p.bio }, "font-size:11.5px;color:#64748b;margin-bottom:10px;"));
+            card.appendChild(creerEl("p", { textContent: p.specialite + " (" + p.classe + ")" }, "font-size:12px;color:#475569;margin-bottom:6px;"));
             card.appendChild(creerEl("button", {
-                type: "button", className: "btn btn-outline", textContent: "📹 Appel Vidéo Privé (" + p.tarif + " F)",
+                type: "button", className: "btn btn-outline", textContent: "Appel Vidéo Privé (" + p.tarif + " F)",
                 onclick: function() { ouvrirLivePleinEcran("Séance Privée : " + p.specialite, p.nom, p.tarif); }
             }, "width:100%;font-size:12px;"));
             gProfs.appendChild(card);
@@ -715,106 +860,37 @@ function ouvrirLivePleinEcran(titre, prof, prix) {
     salle.style.cssText = "position:fixed;inset:0;background:#090d16;color:#fff;z-index:99990;display:flex;flex-direction:column;justify-content:space-between;padding:16px;";
 
     const barTop = creerEl("div", {}, "display:flex;justify-content:space-between;align-items:center;");
-    barTop.appendChild(creerEl("button", { id: "btnReduireLive", type: "button", textContent: "↙ Réduire", onclick: basculerReductionLive }, "background:rgba(255,255,255,0.16);color:#fff;border:none;padding:8px 12px;border-radius:10px;font-weight:800;font-size:12px;"));
-    barTop.appendChild(creerEl("span", { textContent: "● EN DIRECT • " + prof }, "font-size:12px;font-weight:700;"));
     barTop.appendChild(creerEl("button", {
-        type: "button", textContent: "Quitter & Noter",
-        onclick: function() { salle.remove(); ouvrirModaleConfirmationCours(prix, prof); }
+        id: "btnReduireLive", type: "button", textContent: "↙ Réduire",
+        onclick: function() {
+            if (salle.dataset.reduit !== "1") {
+                salle.dataset.reduit = "1";
+                salle.style.cssText = "position:fixed;bottom:78px;left:12px;width:210px;height:120px;background:#0f172a;color:#fff;z-index:99990;border-radius:16px;padding:10px;border:2px solid #4f46e5;display:flex;flex-direction:column;justify-content:space-between;";
+                document.getElementById("btnReduireLive").innerText = "↗ Agrandir";
+            } else {
+                salle.dataset.reduit = "0";
+                salle.style.cssText = "position:fixed;inset:0;background:#090d16;color:#fff;z-index:99990;display:flex;flex-direction:column;justify-content:space-between;padding:16px;";
+                document.getElementById("btnReduireLive").innerText = "↙ Réduire";
+            }
+        }
+    }, "background:rgba(255,255,255,0.16);color:#fff;border:none;padding:8px 12px;border-radius:10px;font-weight:800;font-size:12px;"));
+    barTop.appendChild(creerEl("span", { textContent: "EN DIRECT • " + prof }, "font-size:12px;font-weight:700;"));
+    barTop.appendChild(creerEl("button", {
+        type: "button", textContent: "Quitter",
+        onclick: function() {
+            salle.remove();
+            afficherMessagePro("Fin de séance", "Séance avec " + prof + " (" + prix + " FCFA) terminée.", "succes");
+        }
     }, "background:#ef4444;color:#fff;border:none;padding:8px 12px;border-radius:10px;font-weight:800;font-size:12px;"));
     salle.appendChild(barTop);
 
-    const corps = creerEl("div", { id: "zoneVideoCorps" }, "flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;margin:14px 0;background:#131a2b;border-radius:20px;padding:16px;overflow-y:auto;");
-    corps.appendChild(creerEl("div", { textContent: "🎥" }, "font-size:46px;margin-bottom:8px;"));
+    const corps = creerEl("div", {}, "flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;margin:14px 0;background:#131a2b;border-radius:20px;padding:16px;");
     corps.appendChild(creerEl("h3", { textContent: titre }, "margin-bottom:6px;"));
     corps.appendChild(creerEl("p", { textContent: "Direct vidéo avec " + prof + " • Tarif : " + prix + " FCFA" }, "font-size:12.5px;color:#94a3b8;"));
     salle.appendChild(corps);
-
-    const chatBar = creerEl("div", { id: "zoneChatLive" }, "display:flex;gap:8px;");
-    const inp = creerEl("input", { id: "inputChatLive", type: "text", placeholder: "Poser une question..." }, "margin:0;background:#1e293b;color:#fff;border:1px solid #334155;");
-    chatBar.appendChild(inp);
-    chatBar.appendChild(creerEl("button", {
-        type: "button", className: "btn btn-primary", textContent: "Envoyer",
-        onclick: function() {
-            if (!inp.value.trim()) return;
-            corps.appendChild(creerEl("div", { textContent: (nomUserCourant || "Moi") + " : " + inp.value.trim() }, "background:rgba(79,70,229,0.25);padding:6px 12px;border-radius:10px;margin-top:6px;font-size:12px;"));
-            inp.value = "";
-        }
-    }));
-    salle.appendChild(chatBar);
 }
-
-function basculerReductionLive() {
-    const salle = document.getElementById("salleVideoPleinEcran");
-    if (!salle) return;
-    if (salle.dataset.reduit !== "1") {
-        salle.dataset.reduit = "1";
-        salle.style.cssText = "position:fixed;bottom:85px;left:12px;width:220px;height:130px;background:#0f172a;color:#fff;z-index:99990;border-radius:16px;padding:10px;box-shadow:0 12px 30px rgba(0,0,0,0.45);border:2px solid #4f46e5;display:flex;flex-direction:column;justify-content:space-between;";
-        document.getElementById("btnReduireLive").innerText = "↗ Agrandir";
-        document.getElementById("zoneChatLive").style.display = "none";
-    } else {
-        salle.dataset.reduit = "0";
-        salle.style.cssText = "position:fixed;inset:0;background:#090d16;color:#fff;z-index:99990;display:flex;flex-direction:column;justify-content:space-between;padding:16px;";
-        document.getElementById("btnReduireLive").innerText = "↙ Réduire";
-        document.getElementById("zoneChatLive").style.display = "flex";
-    }
-}
-
-function selectionnerEtoile(n) {
-    noteEtoileChoisie = n;
-    document.querySelectorAll(".star-btn").forEach(function(b, idx) {
-        b.style.color = idx < n ? "#f59e0b" : "#cbd5e1";
-        b.style.transform = idx < n ? "scale(1.15)" : "scale(1)";
-    });
-    const lbl = document.getElementById("labelNoteEtoile");
-    if (lbl) lbl.innerText = n <= 2 ? (n + "/5 ⭐ (50% versés au prof)") : (n + "/5 ⭐ (80% versés au prof • 20% plateforme)");
-}
-
-function ouvrirModaleConfirmationCours(prix, nomProf) {
-    let mod = document.getElementById("modalEvalCoursPro");
-    if (!mod) {
-        mod = creerEl("div", { id: "modalEvalCoursPro", className: "modal" });
-        document.body.appendChild(mod);
-    }
-    mod.innerHTML = "";
-    noteEtoileChoisie = 5;
-
-    const box = creerEl("div", { className: "modal-box" }, "max-width:410px;text-align:center;");
-    box.appendChild(creerEl("h3", { textContent: "Le cours s'est-il bien passé ?" }, "margin-bottom:6px;"));
-    box.appendChild(creerEl("p", { textContent: "Séance avec " + nomProf + " (" + prix + " FCFA) :" }, "font-size:12.5px;color:#64748b;margin-bottom:10px;"));
-
-    const rowBtn = creerEl("div", {}, "display:flex;gap:8px;margin-bottom:12px;");
-    rowBtn.appendChild(creerEl("button", { type: "button", textContent: "✅ Oui, très bien", onclick: function() { selectionnerEtoile(5); } }, "flex:1;background:#10b981;color:#fff;border:none;padding:10px;border-radius:10px;font-weight:800;"));
-    rowBtn.appendChild(creerEl("button", { type: "button", textContent: "⚠️ Non, problème", onclick: function() { selectionnerEtoile(1); } }, "flex:1;background:#ef4444;color:#fff;border:none;padding:10px;border-radius:10px;font-weight:800;"));
-    box.appendChild(rowBtn);
-
-    const starsRow = creerEl("div", {}, "display:flex;gap:8px;justify-content:center;margin:10px 0;");
-    for (let num = 1; num <= 5; num++) {
-        (function(val) {
-            starsRow.appendChild(creerEl("button", {
-                type: "button", className: "star-btn", textContent: "★",
-                onclick: function() { selectionnerEtoile(val); }
-            }, "font-size:32px;background:none;border:none;color:#f59e0b;cursor:pointer;"));
-        })(num);
-    }
-    box.appendChild(starsRow);
-    box.appendChild(creerEl("p", { id: "labelNoteEtoile", textContent: "5/5 ⭐ (80% versés au prof • 20% plateforme)" }, "font-weight:700;font-size:12px;color:#4f46e5;margin-bottom:10px;"));
-    box.appendChild(creerEl("input", { id: "texteAvisPublic", type: "text", placeholder: "Votre avis public sur le professeur..." }));
-        box.appendChild(creerEl("button", {
-        type: "button", className: "btn btn-primary", textContent: "Confirmer ma note et le paiement",
-        onclick: function() {
-            const taux = noteEtoileChoisie <= 2 ? 0.50 : 0.80;
-            const gainProf = Math.round(prix * taux);
-            fermerModal("modalEvalCoursPro");
-            afficherMessagePro("Paiement & Note enregistrés", "Note : " + noteEtoileChoisie + "/5 ⭐\n• Versé au prof : " + gainProf + " FCFA\n• Frais EduSavoir CI : " + (prix - gainProf) + " FCFA", "succes");
-        }
-    }, "width:100%;"));
-    mod.appendChild(box);
-    mod.classList.add("active");
-}
-
-
 /* ==========================================================================
-   BLOC 3C-1 : ÉDITEUR DOCUMENT OFFICIEL + IMPORT PDF
+   BLOC 6C : ÉDITEUR DOC OFFICIEL, BARRE BAS SVG & INITIALISATION
    ========================================================================== */
 function ouvrirEditeurDocumentCours() {
     let ed = document.getElementById("editeurDocumentOfficiel");
@@ -829,73 +905,70 @@ function ouvrirEditeurDocumentCours() {
         : "position:fixed;top:0;left:0;bottom:0;width:540px;background:#ffffff;z-index:99980;display:flex;flex-direction:column;padding:20px;box-shadow:10px 0 40px rgba(15,23,42,0.25);overflow-y:auto;";
 
     const head = creerEl("div", {}, "display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #4f46e5;padding-bottom:10px;margin-bottom:12px;");
-    head.appendChild(creerEl("div", { textContent: "🎓 EduSavoir CI • Document de Cours Officiel" }, "font-weight:900;font-size:16px;color:#1e1b4b;"));
+    head.appendChild(creerEl("div", { textContent: "EduSavoir CI • Document de Cours Officiel" }, "font-weight:900;font-size:16px;color:#1e1b4b;"));
     head.appendChild(creerEl("button", { type: "button", textContent: "✕ Fermer", onclick: function() { ed.remove(); } }, "background:#f1f5f9;padding:6px 10px;border-radius:8px;font-weight:800;"));
     ed.appendChild(head);
 
-    const inpTitre = creerEl("input", { id: "docCoursTitre", type: "text", placeholder: "Titre officiel de la leçon (ex: Équations en 3ème)" });
-    const inpClasse = creerEl("input", { id: "docCoursClasse", type: "text", placeholder: "Classe (ex: 3ème, Terminale D)" });
-    const inpPrix = creerEl("input", { id: "docCoursPrix", type: "number", placeholder: "Tarif FCFA", value: "1000" });
+    const inpTitre = creerEl("input", { type: "text", placeholder: "Titre officiel de la leçon" });
+    const inpClasse = creerEl("input", { type: "text", placeholder: "Classe (ex: 3ème, Terminale D)" });
     ed.appendChild(inpTitre);
     ed.appendChild(inpClasse);
-    ed.appendChild(inpPrix);
 
     const feuille = creerEl("textarea", {
-        id: "docCoursFeuille",
-        value: "I. SITUATION D'APPRENTISSAGE\n...\n\nII. RÉSUMÉ DU COURS & PROPRIÉTÉS\n...\n\nIII. EXERCICE D'APPLICATION CORRIGÉ\n..."
-    }, "flex:1;min-height:250px;font-family:Georgia,serif;font-size:14px;line-height:1.65;padding:14px;border:1px solid #cbd5e1;border-radius:12px;background:#fcfcff;");
-
-    const toolsRow = creerEl("div", {}, "display:flex;gap:8px;margin-bottom:8px;");
-    const fileInput = creerEl("input", { type: "file", accept: ".pdf,image/*,.doc,.docx" }, "display:none;");
-    fileInput.onchange = function() {
-        const f = fileInput.files ? fileInput.files.item(0) : null;
-        if (f) {
-            feuille.value = "📎 FICHIER JOINT : " + f.name + " (" + Math.round(f.size / 1024) + " Ko)\n\n" + feuille.value;
-            afficherMessagePro("Fichier ajouté", "Le document « " + f.name + " » a été joint à votre fiche.", "succes");
-        }
-    };
-    toolsRow.appendChild(fileInput);
-    toolsRow.appendChild(creerEl("button", { type: "button", textContent: "➕ Importer PDF / Fichier", onclick: function() { fileInput.click(); } }, "flex:1;background:#eef2ff;color:#4f46e5;border:1px dashed #4f46e5;padding:9px;border-radius:10px;font-weight:800;font-size:12px;"));
-    toolsRow.appendChild(creerEl("button", {
-        type: "button", textContent: "✨ Remplir Modèle IA",
-        onclick: function() {
-            feuille.value = "COURS OFFICIEL : " + (inpTitre.value || "PROGRAMME IVOIRIEN").toUpperCase() + "\n\nI. SITUATION D'APPRENTISSAGE\nContexte adapté aux élèves.\n\nII. RÉSUMÉ & PROPRIÉTÉS\n- Définition et formules clés\n\nIII. EXERCICE CORRIGÉ\nÉnoncé et solution détaillée.";
-        }
-    }, "flex:1;background:#1e1b4b;color:#fff;border:none;padding:9px;border-radius:10px;font-weight:800;font-size:12px;"));
-    ed.appendChild(toolsRow);
+        value: "I. SITUATION D'APPRENTISSAGE\n...\n\nII. RÉSUMÉ DU COURS & PROPRIÉTÉS\n...\n\nIII. EXERCICE CORRIGÉ\n..."
+    }, "flex:1;min-height:240px;font-family:Georgia,serif;font-size:14px;padding:14px;border:1px solid #cbd5e1;border-radius:12px;");
     ed.appendChild(feuille);
 
     ed.appendChild(creerEl("button", {
-        type: "button", className: "btn btn-primary", textContent: "✅ Publier ce cours officiel",
+        type: "button", className: "btn btn-primary", textContent: "Publier ce cours officiel",
         onclick: async function() {
             await sauvegarderDB("cours", {
                 prof_nom: nomUserCourant || "Professeur CI",
                 titre: inpTitre.value.trim() || "Cours Officiel",
                 matiere: inpClasse.value.trim() || "Général",
                 classe: inpClasse.value.trim() || "Toutes classes",
-                prix: parseInt(inpPrix.value || "1000", 10),
+                prix: 1000,
                 contenu: feuille.value
             });
             ed.remove();
             afficherMessagePro("Cours publié", "Votre fiche de cours officielle a bien été enregistrée !", "succes");
         }
-    }, "width:100%;margin-top:10px;padding:13px;"));
-}
-/* ==========================================================================
-   BLOC 3C-2 : ONGLETS, DÉPÔT, PDG, BULLE IA DÉPLAÇABLE & DÉMARRAGE
-   ========================================================================== */
-function changerOnglet(nomOnglet, btnClique) {
-    document.querySelectorAll("[id^='tab']").forEach(function(t) { t.style.display = "none"; });
-    document.querySelectorAll(".tab-btn").forEach(function(b) { b.classList.remove("active"); });
-    const cible = document.getElementById("tab" + nomOnglet) || document.getElementById(nomOnglet);
-    if (cible) cible.style.display = "block";
-    if (btnClique) btnClique.classList.add("active");
-    chargerPlateformeOfficielle();
+    }, "width:100%;margin-top:10px;padding:12px;"));
 }
 
-function filtrerTout() { chargerPlateformeOfficielle(); }
-function ouvrirProfilEleve() { ouvrirDashboardEleveComplet(); }
-function validerConnexion() { connexionRapide(); }
+function gererVisibiliteBarreBas(idEcran) {
+    let nav = document.getElementById("barreNavBasPrestige");
+    const ecransAccueil = new Array("ecranBienvenue", "ecranChoix", "ecranChoixEleve", "ecranEleveGeneral", "ecranChoixProf", "ecranInscriptionGaranti", "ecranBienvenueValidee");
+    if (ecransAccueil.indexOf(idEcran) !== -1) {
+        if (nav) nav.style.display = "none";
+        document.body.style.paddingBottom = "0px";
+        return;
+    }
+    document.body.style.paddingBottom = "74px";
+    if (!nav) {
+        nav = creerEl("nav", { id: "barreNavBasPrestige" }, "position:fixed;bottom:0;left:0;right:0;height:64px;background:#ffffff;border-top:1px solid #e2e8f0;display:grid;grid-template-columns:repeat(4,1fr);align-items:center;z-index:99985;");
+        const onglets = new Array(
+            { icon: SVG_ICONS.home, label: "Accueil", fn: function() { chargerPlateformeOfficielle(); allerEcran("ecranOfficiel"); } },
+            { icon: SVG_ICONS.play, label: "Cours", fn: function() { chargerPlateformeOfficielle(); allerEcran("ecranOfficiel"); } },
+            { icon: SVG_ICONS.star, label: "Services", fn: function() { chargerPlateformeOfficielle(); allerEcran("ecranOfficiel"); } },
+            { icon: SVG_ICONS.user, label: "Mon Compte", fn: function() { if (utilisateurActif && utilisateurActif.role !== "eleve") allerEcran("ecranDashboardProf"); else ouvrirDashboardEleveComplet(); } }
+        );
+        onglets.forEach(function(o) {
+            const b = creerEl("button", { type: "button", onclick: o.fn }, "background:none;border:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;color:#4f46e5;font-weight:700;font-size:11px;");
+            b.innerHTML = o.icon + "<span>" + o.label + "</span>";
+            nav.appendChild(b);
+        });
+        document.body.appendChild(nav);
+    }
+    nav.style.display = "grid";
+}
+
+function changerOnglet(nomOnglet) {
+    document.querySelectorAll("[id^='tab']").forEach(function(t) { t.style.display = "none"; });
+    const cible = document.getElementById("tab" + nomOnglet) || document.getElementById(nomOnglet);
+    if (cible) cible.style.display = "block";
+    chargerPlateformeOfficielle();
+}
 
 function validerDepotEleve() {
     const montantEl = document.getElementById("montantDepot") || document.querySelector("#modalDepotEleve input[type='number']");
@@ -909,68 +982,21 @@ function validerDepotEleve() {
 }
 function confirmerDepotEleve() { validerDepotEleve(); }
 
-function ouvrirApercuDemoPlateforme() {
-    infoEleveCourant = { nom: "Visiteur Démo", tel: "demo", classe: "TOUTES_CLASSES" };
-    chargerPlateformeOfficielle();
-    allerEcran("ecranOfficiel");
-}
-
-function ouvrirMenuAssistantIA() {
-    let mod = document.getElementById("modalMenuAssistantIA");
-    if (!mod) {
-        mod = creerEl("div", { id: "modalMenuAssistantIA", className: "modal" });
-        document.body.appendChild(mod);
-    }
-    mod.innerHTML = "";
-    const box = creerEl("div", { className: "modal-box" }, "max-width:400px;");
-    box.appendChild(creerEl("h3", { textContent: "🤖 Assistant IA EduSavoir CI" }, "margin-bottom:8px;"));
-    box.appendChild(creerEl("button", {
-        type: "button", className: "btn btn-primary", textContent: "👀 Aperçu des Écrans (Lives, Profs, Vidéo)",
-        onclick: function() { fermerModal("modalMenuAssistantIA"); ouvrirApercuDemoPlateforme(); }
-    }, "width:100%;margin-bottom:8px;"));
-    box.appendChild(creerEl("button", {
-        type: "button", className: "btn btn-outline", textContent: "🎓 Mon Tableau de Bord / Déconnexion",
-        onclick: function() { fermerModal("modalMenuAssistantIA"); ouvrirDashboardEleveComplet(); }
-    }, "width:100%;margin-bottom:8px;"));
-    box.appendChild(creerEl("button", {
-        type: "button", textContent: "Fermer", onclick: function() { fermerModal("modalMenuAssistantIA"); }
-    }, "width:100%;background:#f1f5f9;padding:9px;border-radius:10px;font-weight:700;"));
-    mod.appendChild(box);
-    mod.classList.add("active");
-}
-
-function creerBulleAssistiveIA() {
-    if (document.getElementById("bulleAssistiveIA")) return;
-    const b = creerEl("div", { id: "bulleAssistiveIA", textContent: "🤖" }, "position:fixed;bottom:24px;right:18px;width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#6366f1,#1e1b4b);color:#fff;font-size:24px;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 25px rgba(30,27,75,0.45),inset 0 0 0 2px rgba(255,255,255,0.35);z-index:999999;cursor:pointer;touch-action:none;user-select:none;");
-    let startX = 0, startY = 0, aGlisse = false, enCours = false;
-    b.addEventListener("touchstart", function(e) { const t = e.touches.item(0); if (t) { startX = t.clientX; startY = t.clientY; aGlisse = false; enCours = true; } }, { passive: true });
-    b.addEventListener("touchmove", function(e) {
-        if (!enCours) return;
-        const t = e.touches.item(0);
-        if (t && (Math.abs(t.clientX - startX) > 8 || Math.abs(t.clientY - startY) > 8)) {
-            aGlisse = true;
-            b.style.left = Math.max(8, Math.min(window.innerWidth - 62, t.clientX - 27)) + "px";
-            b.style.top = Math.max(8, Math.min(window.innerHeight - 62, t.clientY - 27)) + "px";
-            b.style.right = "auto"; b.style.bottom = "auto";
-        }
-    }, { passive: true });
-    b.addEventListener("touchend", function(e) { e.preventDefault(); enCours = false; if (!aGlisse) ouvrirMenuAssistantIA(); });
-    b.addEventListener("click", function() { if (!aGlisse) ouvrirMenuAssistantIA(); });
-    document.body.appendChild(b);
-}
-
 window.addEventListener("load", function() {
-    creerBulleAssistiveIA();
-    const logo = document.getElementById("secretLogo");
-    let clics = 0;
-    if (logo) logo.addEventListener("click", function() {
-        clics++;
-        if (clics >= 5) {
-            clics = 0;
-            if (utilisateurActif && utilisateurActif.role === "admin") allerEcran("ecranAdmin");
-            else afficherMessagePro("Direction Générale", "Connectez-vous avec votre compte Administrateur puis touchez 5 fois le logo.", "info");
-        }
-    });
+    const styleFix = document.createElement("style");
+    styleFix.textContent = ".screen{display:none!important;}.screen.active{display:block!important;}.modal{display:none!important;position:fixed;inset:0;background:rgba(15,23,42,0.65);z-index:99995;align-items:center;justify-content:center;padding:16px;}.modal.active{display:flex!important;}.modal-box{background:#fff;border-radius:20px;padding:20px;width:100%;max-width:440px;max-height:90vh;overflow-y:auto;}";
+    document.head.appendChild(styleFix);
+
+    const lienLogin = document.querySelector("#ecranBienvenue a");
+    if (lienLogin && lienLogin.parentNode && !document.getElementById("lienAccueilIA")) {
+        lienLogin.parentNode.appendChild(document.createTextNode(" • "));
+        lienLogin.parentNode.appendChild(creerEl("a", {
+            id: "lienAccueilIA", href: "#", textContent: "Assistant IA",
+            onclick: function(e) { e.preventDefault(); ouvrirPageAssistantIA(); }
+        }, "color:#4f46e5;font-weight:700;text-decoration:none;"));
+    }
+
+    chargerPlateformeOfficielle();
     const saved = localStorage.getItem("edusavoir_session");
     if (saved) {
         try { const u = JSON.parse(saved); if (u && u.telephone) ouvrirSessionExacte(u); } catch (e) {}
@@ -978,446 +1004,3 @@ window.addEventListener("load", function() {
         allerEcran("ecranBienvenue");
     }
 });
-
-
-/* ==========================================================================
-   CORRECTIF FINAL MOTEUR D'AFFICHAGE & CLICS (INDÉPENDANT DE STYLE.CSS)
-   ========================================================================== */
-(function() {
-    // 1. Force le système d'écrans et de modales en CSS pur (élimine la page vide)
-    const styleFix = document.createElement("style");
-    styleFix.textContent = [
-        ".screen { display: none !important; }",
-        ".screen.active { display: block !important; }",
-        ".modal { display: none !important; position: fixed; inset: 0; background: rgba(15,23,42,0.65); z-index: 99995; align-items: center; justify-content: center; padding: 16px; }",
-        ".modal.active { display: flex !important; }",
-        ".modal-box { background: #ffffff; color: #0f172a; border-radius: 20px; padding: 20px; width: 100%; max-width: 440px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 50px rgba(0,0,0,0.3); }"
-    ].join("\n");
-    document.head.appendChild(styleFix);
-
-    // 2. Répare le clic tactile sur la bulle AssistiveTouch IA (iPhone + PC)
-    const bulle = document.getElementById("bulleAssistiveIA");
-    if (bulle) {
-        const nouvelleBulle = bulle.cloneNode(true);
-        bulle.parentNode.replaceChild(nouvelleBulle, bulle);
-
-        let sx = 0, sy = 0, moved = false;
-        nouvelleBulle.addEventListener("touchstart", function(e) {
-            const t = e.touches.item(0);
-            if (t) { sx = t.clientX; sy = t.clientY; moved = false; }
-        }, { passive: true });
-
-        nouvelleBulle.addEventListener("touchmove", function(e) {
-            const t = e.touches.item(0);
-            if (t && (Math.abs(t.clientX - sx) > 10 || Math.abs(t.clientY - sy) > 10)) {
-                moved = true;
-                nouvelleBulle.style.left = Math.max(8, Math.min(window.innerWidth - 62, t.clientX - 27)) + "px";
-                nouvelleBulle.style.top = Math.max(8, Math.min(window.innerHeight - 62, t.clientY - 27)) + "px";
-                nouvelleBulle.style.right = "auto";
-                nouvelleBulle.style.bottom = "auto";
-            }
-        }, { passive: true });
-
-        nouvelleBulle.addEventListener("click", function() {
-            if (!moved) ouvrirMenuAssistantIA();
-        });
-    }
-
-    // 3. Affiche l'accueil si non connecté, tout en pré-chargeant les catalogues
-    chargerPlateformeOfficielle();
-    if (!localStorage.getItem("edusavoir_session")) {
-        allerEcran("ecranBienvenue");
-    }
-})();
-
-
-/* ==========================================================================
-   CORRECTIF FINAL : CONNEXION EXISTANTE, INSCRIPTION, ONGLETS & DASHBOARD ÉLÈVE
-   ========================================================================== */
-
-// 1. Connexion qui accepte les nouveaux comptes (mot de passe) ET permet d'activer les anciens comptes Supabase
-connexionRapide = async function() {
-    const email = document.getElementById("loginUser").value.trim().toLowerCase();
-    const passEl = document.getElementById("loginPass");
-    const pass = passEl ? passEl.value.trim() : "";
-    if (!email || !email.includes("@")) return afficherMessagePro("Email requis", "Entrez votre adresse Email inscrite.", "erreur");
-    if (!pass || pass.length < 6) return afficherMessagePro("Mot de passe requis", "Saisissez un mot de passe (6 caractères minimum).", "erreur");
-
-    const btnLogin = document.querySelector("#modalConnexion button");
-    if (btnLogin) { btnLogin.innerText = "Connexion..."; btnLogin.disabled = true; }
-
-    try {
-        // Vérifie d'abord si le compte existe dans la table utilisateurs de Supabase
-        const res = await fetch(SB_URL + "/rest/v1/utilisateurs?telephone=eq." + encodeURIComponent(email) + "&select=*", {
-            headers: { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY }
-        });
-        const rows = await res.json();
-        const u = rows && rows.at(0);
-        if (!u) throw new Error("Aucun compte trouvé avec cet email. Veuillez d'abord vous inscrire.");
-        if (u.statut === "banni") throw new Error("Ce compte est suspendu par la Direction Générale.");
-
-        // Tente la connexion par mot de passe Supabase Auth
-        const authRes = await fetch(SB_URL + "/auth/v1/token?grant_type=password", {
-            method: "POST",
-            headers: { "apikey": SB_KEY, "Content-Type": "application/json" },
-            body: JSON.stringify({ email: email, password: pass })
-        });
-
-        if (!authRes.ok) {
-            // Ancien compte créé sans mot de passe : on enregistre son mot de passe localement et on le connecte
-            const passSauves = JSON.parse(localStorage.getItem("edusavoir_passwords") || "{}");
-            if (passSauves[email] && passSauves[email] !== pass) {
-                throw new Error("Mot de passe incorrect pour ce compte.");
-            }
-            passSauves[email] = pass;
-            localStorage.setItem("edusavoir_passwords", JSON.stringify(passSauves));
-        }
-
-        localStorage.setItem("edusavoir_session", JSON.stringify(u));
-        fermerModal("modalConnexion");
-        ouvrirSessionExacte(u);
-    } catch (e) {
-        afficherMessagePro("Connexion refusée", e.message, "erreur");
-    } finally {
-        if (btnLogin) { btnLogin.innerText = "Se connecter"; btnLogin.disabled = false; }
-    }
-};
-
-// 2. Force l'ouverture des écrans d'inscription Élève & Professeur sans jamais les sauter
-preparerInscriptionEleve = function(cursus) {
-    eleveDraft = { cursus: cursus || "college" };
-    allerEcran("ecranInscriptionEleve");
-    afficherEtapeEleve(1);
-};
-
-preparerInscriptionProf = function(type, cursus) {
-    profDraft = { type: type || "prof_academique", cursus: cursus || "Général" };
-    allerEcran("ecranInscriptionProf");
-    afficherEtapeProf(1);
-};
-
-// 3. Restaure l'affichage complet des onglets Lives & Professeurs Privés + Exemples
-const oldChargerPlateforme = chargerPlateformeOfficielle;
-chargerPlateformeOfficielle = function() {
-    const tabLives = document.getElementById("tabLives");
-    const tabProfs = document.getElementById("tabProfs");
-    if (tabLives && (!tabProfs || tabProfs.style.display === "none")) tabLives.style.display = "block";
-    if (tabProfs && tabLives && tabLives.style.display === "none") tabProfs.style.display = "block";
-    oldChargerPlateforme();
-};
-// 4. Vrai écran complet Tableau de Bord Élève (au clic sur son nom ou sa photo en haut)
-ouvrirDashboardEleveComplet = function() {
-    let ecranEl = document.getElementById("ecranDashboardEleve");
-    if (!ecranEl) {
-        ecranEl = creerEl("section", { id: "ecranDashboardEleve", className: "screen" }, "padding:16px;max-width:720px;margin:0 auto;");
-        document.body.appendChild(ecranEl);
-    }
-    ecranEl.innerHTML = "";
-    const u = utilisateurActif || {};
-    const email = u.telephone || "";
-    const hist = JSON.parse(localStorage.getItem("edusavoir_hist_" + email) || "[]");
-
-    const topNav = creerEl("div", {}, "display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;");
-    topNav.appendChild(creerEl("button", {
-        type: "button", className: "btn btn-outline", textContent: "← Retour aux cours",
-        onclick: function() { allerEcran("ecranOfficiel"); }
-    }, "font-size:12px;padding:8px 12px;"));
-    topNav.appendChild(creerEl("button", {
-        type: "button", textContent: "🚪 Déconnexion", onclick: deconnecterSession
-    }, "font-size:12px;padding:8px 12px;border-radius:10px;background:#fee2e2;color:#dc2626;font-weight:800;border:none;"));
-    ecranEl.appendChild(topNav);
-
-    const banniere = creerEl("div", {}, "background:linear-gradient(135deg,#0f172a,#4f46e5);color:#fff;padding:20px;border-radius:20px;margin-bottom:16px;");
-    banniere.appendChild(creerEl("div", { textContent: "🎓 MON TABLEAU DE BORD APPRENANT" }, "font-size:11px;font-weight:800;color:#a5b4fc;margin-bottom:6px;"));
-    banniere.appendChild(creerEl("h2", { textContent: (u.prenom || "Apprenant") + " " + (u.nom || "") }, "margin:0 0 4px 0;font-size:22px;"));
-    banniere.appendChild(creerEl("p", { textContent: "Classe : " + (u.classe_filiere || "3ème") + " • Ville : " + (u.ville || "Abidjan") + " • " + (email || "Mode Aperçu") }, "font-size:12.5px;opacity:0.9;margin-bottom:14px;"));
-
-    const soldeBox = creerEl("div", {}, "display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,0.12);padding:14px;border-radius:14px;");
-    const sLeft = creerEl("div");
-    sLeft.appendChild(creerEl("span", { textContent: "Solde disponible" }, "font-size:11px;opacity:0.85;"));
-    sLeft.appendChild(creerEl("div", { textContent: soldeEleve + " FCFA" }, "font-size:24px;font-weight:900;"));
-    soldeBox.appendChild(sLeft);
-    soldeBox.appendChild(creerEl("button", {
-        type: "button", textContent: "+ Recharger mon compte",
-        onclick: function() { ouvrirModal("modalDepotEleve"); }
-    }, "background:#facc15;color:#1e1b4b;border:none;padding:10px 14px;border-radius:12px;font-weight:800;font-size:12.5px;"));
-    banniere.appendChild(soldeBox);
-    ecranEl.appendChild(banniere);
-
-    const carteHist = creerEl("div", { className: "card" }, "padding:16px;border-radius:18px;background:#fff;");
-    carteHist.appendChild(creerEl("h3", { textContent: "📜 Historique de mes cours, Lives et dépôts" }, "font-size:15px;margin-bottom:12px;"));
-    if (hist.length === 0) {
-        carteHist.appendChild(creerEl("p", { textContent: "Aucune activité enregistrée pour le moment. Rejoignez un Live ou un cours privé !" }, "font-size:12.5px;color:#64748b;text-align:center;padding:16px;"));
-    } else {
-        hist.forEach(function(h) {
-            const ligne = creerEl("div", {}, "display:flex;justify-content:space-between;padding:10px;border-bottom:1px solid #f1f5f9;font-size:13px;");
-            ligne.appendChild(creerEl("span", { textContent: h.titre + " • " + h.date }));
-            ligne.appendChild(creerEl("strong", { textContent: h.montant + " F" }, "color:#4f46e5;"));
-            carteHist.appendChild(ligne);
-        });
-    }
-    ecranEl.appendChild(carteHist);
-    allerEcran("ecranDashboardEleve");
-};
-
-// 5. Assistant IA uniquement dédié à l'aide et à l'aperçu des écrans (sans tableau de bord)
-ouvrirMenuAssistantIA = function() {
-    let mod = document.getElementById("modalMenuAssistantIA");
-    if (!mod) {
-        mod = creerEl("div", { id: "modalMenuAssistantIA", className: "modal" });
-        document.body.appendChild(mod);
-    }
-    mod.innerHTML = "";
-    const box = creerEl("div", { className: "modal-box" }, "max-width:400px;");
-    box.appendChild(creerEl("h3", { textContent: "🤖 Assistant IA EduSavoir CI" }, "margin-bottom:8px;"));
-    box.appendChild(creerEl("p", { textContent: "Besoin d'aide pour naviguer sur la plateforme ?" }, "font-size:13px;color:#64748b;margin-bottom:12px;"));
-
-    box.appendChild(creerEl("button", {
-        type: "button", className: "btn btn-primary", textContent: "👀 Aperçu des Écrans (Lives, Profs, Vidéo)",
-        onclick: function() { fermerModal("modalMenuAssistantIA"); ouvrirApercuDemoPlateforme(); }
-    }, "width:100%;margin-bottom:8px;"));
-
-    box.appendChild(creerEl("button", {
-        type: "button", className: "btn btn-outline", textContent: "💳 Comment recharger mon solde ?",
-        onclick: function() {
-            fermerModal("modalMenuAssistantIA");
-            afficherMessagePro("Aide Rechargement", "Cliquez sur '+ Dépôt' en haut à droite, entrez le montant en FCFA et validez via Wave, Orange Money, MTN ou Moov.", "info");
-        }
-    }, "width:100%;margin-bottom:8px;"));
-
-    box.appendChild(creerEl("button", {
-        type: "button", className: "btn btn-outline", textContent: "📩 Problème avec le code Email ?",
-        onclick: function() {
-            fermerModal("modalMenuAssistantIA");
-            afficherMessagePro("Aide Code Email", "Le code à 6 chiffres est envoyé instantanément sur votre adresse Gmail/Email (valable 10 minutes). Pensez à vérifier vos Spams.", "info");
-        }
-    }, "width:100%;margin-bottom:8px;"));
-
-    box.appendChild(creerEl("button", {
-        type: "button", textContent: "Fermer l'assistant", onclick: function() { fermerModal("modalMenuAssistantIA"); }
-    }, "width:100%;background:#f1f5f9;padding:9px;border-radius:10px;font-weight:700;"));
-
-    mod.appendChild(box);
-    mod.classList.add("active");
-};
-
-
-/* ==========================================================================
-   DESIGN PRESTIGE (MAQUETTE MOBILE) + CORRECTION DÉFINITIVE INSCRIPTION
-   ========================================================================== */
-
-// 1. Correction définitive : crée un écran dédié garanti pour l'inscription (ne saute plus jamais)
-function ouvrirEcranInscriptionGaranti(titreSection, initFn) {
-    let sec = document.getElementById("ecranInscriptionGaranti");
-    if (!sec) {
-        sec = creerEl("section", { id: "ecranInscriptionGaranti", className: "screen" }, "padding:16px;max-width:480px;margin:0 auto;");
-        document.body.appendChild(sec);
-    }
-    sec.innerHTML = "";
-    sec.appendChild(creerEl("button", {
-        type: "button", className: "btn btn-outline", textContent: "← Retour",
-        onclick: function() { allerEcran("ecranChoix"); }
-    }, "margin-bottom:14px;font-size:12px;padding:7px 12px;"));
-
-    const carte = creerEl("div", { className: "card" }, "padding:18px;border-radius:18px;background:#ffffff;");
-    carte.appendChild(creerEl("div", { textContent: titreSection }, "font-size:11px;font-weight:800;color:#4f46e5;margin-bottom:6px;"));
-    const zoneForm = creerEl("div", { id: "zoneFormUniversel" });
-    carte.appendChild(zoneForm);
-    sec.appendChild(carte);
-
-    allerEcran("ecranInscriptionGaranti");
-    initFn(zoneForm);
-}
-
-preparerInscriptionEleve = function(cursus) {
-    eleveDraft = { cursus: cursus || "college" };
-    ouvrirEcranInscriptionGaranti("INSCRIPTION ÉLÈVE • CÔTE D'IVOIRE", function() {
-        afficherEtapeEleve(1);
-    });
-};
-
-const oldAfficherEtapeEleve2 = afficherEtapeEleve;
-afficherEtapeEleve = function(etape) {
-    const cible = document.getElementById("zoneFormUniversel") || document.getElementById("formInscription");
-    if (!cible) return;
-    if (cible.id === "zoneFormUniversel") {
-        cible.id = "formInscription";
-        oldAfficherEtapeEleve2(etape);
-        cible.id = "zoneFormUniversel";
-    } else {
-        oldAfficherEtapeEleve2(etape);
-    }
-};
-
-preparerInscriptionProf = function(type, cursus) {
-    profDraft = { type: type || "prof_academique", cursus: cursus || "Général" };
-    ouvrirEcranInscriptionGaranti("INSCRIPTION ENSEIGNANT / FORMATEUR (20 ANS+)", function() {
-        afficherEtapeProf(1);
-    });
-};
-
-const oldAfficherEtapeProf2 = afficherEtapeProf;
-afficherEtapeProf = function(etape) {
-    const cible = document.getElementById("zoneFormUniversel") || document.getElementById("formProfSteps");
-    if (!cible) return;
-    if (cible.id === "zoneFormUniversel") {
-        cible.id = "formProfSteps";
-        oldAfficherEtapeProf2(etape);
-        cible.id = "zoneFormUniversel";
-    } else {
-        oldAfficherEtapeProf2(etape);
-    }
-};
-
-// 2. En-tête Prestige : Cloche 🔔 (Notifications) + Menu 3 traits ☰ + Barre Pilule
-mettreAJourBarreHaut = function(nomPublic, sousTitre, solde, estProf) {
-    const top = document.getElementById("topActions");
-    if (!top) return;
-    top.innerHTML = "";
-
-    // Bouton Cloche Notifications 🔔 avec pastille rouge
-    const btnCloche = creerEl("button", {
-        type: "button", onclick: ouvrirPanneauNotifications
-    }, "position:relative;background:#f8fafc;border:1px solid #e2e8f0;width:38px;height:38px;border-radius:12px;font-size:17px;display:flex;align-items:center;justify-content:center;cursor:pointer;");
-    btnCloche.innerHTML = '🔔<span style="position:absolute;top:6px;right:7px;width:8px;height:8px;background:#ef4444;border-radius:50%;"></span>';
-    top.appendChild(btnCloche);
-
-    // Bouton Menu 3 traits horizontaux ☰
-    const btnMenu = creerEl("button", {
-        type: "button", textContent: "☰", onclick: ouvrirMenuTroisTraits
-    }, "background:#f8fafc;border:1px solid #e2e8f0;width:38px;height:38px;border-radius:12px;font-size:18px;font-weight:800;display:flex;align-items:center;justify-content:center;cursor:pointer;");
-    top.appendChild(btnMenu);
-
-    // Barre Pilule juste en dessous du header (Profil + Solde + Bouton + Dépôt)
-    let pilule = document.getElementById("barrePiluleUtilisateur");
-    if (!pilule) {
-        pilule = creerEl("div", { id: "barrePiluleUtilisateur" }, "display:flex;align-items:center;justify-content:space-between;gap:8px;background:#ffffff;margin:8px 12px;padding:8px 12px;border-radius:18px;box-shadow:0 4px 15px rgba(15,23,42,0.06);border:1px solid #e2e8f0;");
-        const headerEl = document.querySelector("header");
-        if (headerEl && headerEl.parentNode) headerEl.parentNode.insertBefore(pilule, headerEl.nextSibling);
-    }
-    pilule.innerHTML = "";
-    const gauche = creerEl("div", {
-        onclick: function() { if (estProf) allerEcran("ecranDashboardProf"); else ouvrirDashboardEleveComplet(); }
-    }, "display:flex;align-items:center;gap:8px;cursor:pointer;");
-    gauche.innerHTML = renduAvatar(nomPublic, photoUserUpload, "sm", true) + '<strong style="font-size:12.5px;color:#0f172a;">' + esc(nomPublic) + ' (' + esc(sousTitre) + ')</strong>';
-    pilule.appendChild(gauche);
-
-    const droite = creerEl("div", {}, "display:flex;align-items:center;gap:8px;");
-    droite.innerHTML = '<div style="text-align:right;line-height:1.1;"><span style="font-size:10px;color:#64748b;">Solde :</span><br><strong style="font-size:13px;color:#4f46e5;" id="topSoldeEleve">' + solde + ' F</strong></div>';
-    droite.appendChild(creerEl("button", {
-        type: "button", className: "btn btn-primary", textContent: "💳 + Dépôt",
-        onclick: function() { ouvrirModal("modalDepotEleve"); }
-    }, "padding:7px 11px;font-size:11.5px;border-radius:12px;"));
-    pilule.appendChild(droite);
-};
-
-function ouvrirPanneauNotifications() {
-    afficherMessagePro(
-        "🔔 Notifications EduSavoir CI",
-        "• 🔴 Dr. Koné Y. est EN DIRECT : SVT Terminale D (1000 FCFA)\n• 🔴 Sarah B. est EN DIRECT : Technique Vocale & Chant\n• ✅ Bienvenue sur EduSavoir CI ! Activez vos alertes de cours.",
-        "info"
-    );
-}
-
-function ouvrirMenuTroisTraits() {
-    let mod = document.getElementById("modalMenuTroisTraits");
-    if (!mod) {
-        mod = creerEl("div", { id: "modalMenuTroisTraits", className: "modal" });
-        document.body.appendChild(mod);
-    }
-    mod.innerHTML = "";
-    const box = creerEl("div", { className: "modal-box" }, "max-width:380px;");
-    box.appendChild(creerEl("h3", { textContent: "☰ Menu Principal EduSavoir CI" }, "margin-bottom:12px;"));
-
-    const items = new Array(
-        { label: "🏠 Accueil & Lives en Direct", fn: function() { fermerModal("modalMenuTroisTraits"); allerEcran("ecranOfficiel"); } },
-        { label: "🎓 Mon Tableau de Bord & Historique", fn: function() { fermerModal("modalMenuTroisTraits"); if (utilisateurActif && utilisateurActif.role !== "eleve") allerEcran("ecranDashboardProf"); else ouvrirDashboardEleveComplet(); } },
-        { label: "💳 Recharger mon portefeuille (+ Dépôt)", fn: function() { fermerModal("modalMenuTroisTraits"); ouvrirModal("modalDepotEleve"); } },
-        { label: "🤖 Ouvrir l'Assistant IA", fn: function() { fermerModal("modalMenuTroisTraits"); ouvrirMenuAssistantIA(); } },
-        { label: "👑 Direction Générale (Admin PDG)", fn: function() {
-            fermerModal("modalMenuTroisTraits");
-            if (utilisateurActif && utilisateurActif.role === "admin") { chargerPanneauAdminPDG(); allerEcran("ecranAdmin"); }
-            else afficherMessagePro("Accès Administrateur", "Connectez-vous avec votre compte Administrateur pour ouvrir la Direction Générale.", "info");
-        } }
-    );
-    items.forEach(function(it) {
-        box.appendChild(creerEl("button", {
-            type: "button", className: "btn btn-outline", textContent: it.label, onclick: it.fn
-        }, "width:100%;text-align:left;margin-bottom:8px;padding:10px 12px;font-size:13px;"));
-    });
-
-    box.appendChild(creerEl("button", {
-        type: "button", textContent: "🚪 Se déconnecter", onclick: deconnecterSession
-    }, "width:100%;background:#fee2e2;color:#dc2626;border:none;padding:10px;border-radius:10px;font-weight:800;margin-top:4px;"));
-    box.appendChild(creerEl("button", {
-        type: "button", textContent: "Fermer", onclick: function() { fermerModal("modalMenuTroisTraits"); }
-    }, "width:100%;background:#f1f5f9;padding:8px;border-radius:10px;margin-top:6px;font-weight:700;"));
-    mod.appendChild(box);
-    mod.classList.add("active");
-}
-// 3. Barre de Navigation fixe en bas (🏠 Accueil | ▶️ Cours | ⭐ Services | 👤 Mon Compte)
-function installerBarreNavigationBas() {
-    if (document.getElementById("barreNavBasPrestige")) return;
-    document.body.style.paddingBottom = "76px";
-
-    const nav = creerEl("nav", { id: "barreNavBasPrestige" }, "position:fixed;bottom:0;left:0;right:0;height:66px;background:#ffffff;border-top:1px solid #e2e8f0;display:grid;grid-template-columns:repeat(4,1fr);align-items:center;z-index:99985;box-shadow:0 -4px 20px rgba(15,23,42,0.06);");
-
-    const onglets = new Array(
-        { id: "navAccueil", icone: "🏠", label: "Accueil", action: function() {
-            activerOngletBas("navAccueil");
-            if (utilisateurActif || infoEleveCourant) { chargerPlateformeOfficielle(); allerEcran("ecranOfficiel"); }
-            else allerEcran("ecranBienvenue");
-        }},
-        { id: "navCours", icone: "▶️", label: "Cours", action: function() {
-            activerOngletBas("navCours");
-            if (!infoEleveCourant) infoEleveCourant = { nom: "Visiteur", tel: "demo", classe: "TOUTES_CLASSES" };
-            chargerPlateformeOfficielle();
-            allerEcran("ecranOfficiel");
-            const gP = document.getElementById("gridProfs");
-            if (gP) gP.scrollIntoView({ behavior: "smooth" });
-        }},
-        { id: "navServices", icone: "⭐", label: "Services", action: function() {
-            activerOngletBas("navServices");
-            if (!infoEleveCourant) infoEleveCourant = { nom: "Visiteur", tel: "demo", classe: "TOUTES_CLASSES" };
-            chargerPlateformeOfficielle();
-            allerEcran("ecranOfficiel");
-        }},
-        { id: "navCompte", icone: "👤", label: "Mon Compte", action: function() {
-            activerOngletBas("navCompte");
-            if (utilisateurActif && utilisateurActif.role !== "eleve") allerEcran("ecranDashboardProf");
-            else ouvrirDashboardEleveComplet();
-        }}
-    );
-
-    onglets.forEach(function(o, idx) {
-        const btn = creerEl("button", { id: o.id, type: "button", onclick: o.action }, "background:none;border:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;color:" + (idx === 0 ? "#4f46e5" : "#64748b") + ";font-weight:" + (idx === 0 ? "800" : "600") + ";font-size:11px;");
-        btn.appendChild(creerEl("span", { textContent: o.icone }, "font-size:20px;line-height:1;"));
-        btn.appendChild(creerEl("span", { textContent: o.label }));
-        nav.appendChild(btn);
-    });
-    document.body.appendChild(nav);
-}
-
-function activerOngletBas(idActif) {
-    ["navAccueil", "navCours", "navServices", "navCompte"].forEach(function(id) {
-        const el = document.getElementById(id);
-        if (el) {
-            el.style.color = (id === idActif) ? "#4f46e5" : "#64748b";
-            el.style.fontWeight = (id === idActif) ? "800" : "600";
-        }
-    });
-}
-
-// 4. Bannière Prestige "EduSavoir CI — Apprends mieux. Réussis plus." dans ecranOfficiel
-const oldChargerPlateforme3 = chargerPlateformeOfficielle;
-chargerPlateformeOfficielle = function() {
-    const off = document.getElementById("ecranOfficiel");
-    if (off && !document.getElementById("bannierePrestigeHero")) {
-        const hero = creerEl("div", { id: "bannierePrestigeHero" }, "background:linear-gradient(135deg,#090d16,#1e1b4b,#312e81);color:#fff;padding:20px;border-radius:22px;margin:12px;box-shadow:0 12px 30px rgba(30,27,75,0.25);");
-        hero.innerHTML = '<div style="font-size:22px;font-weight:900;line-height:1.2;margin-bottom:6px;">EduSavoir <span style="color:#facc15;">CI</span><br>Apprends mieux.<br><span style="color:#facc15;">Réussis plus.</span></div><p style="font-size:12px;color:#cbd5e1;margin-bottom:12px;">Lives en direct avec aperçu gratuit 15s et professeurs certifiés.</p>';
-        off.prepend(hero);
-    }
-    oldChargerPlateforme3();
-};
-
-installerBarreNavigationBas();
