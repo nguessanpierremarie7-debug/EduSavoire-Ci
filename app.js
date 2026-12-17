@@ -1051,3 +1051,458 @@ window.addEventListener("load", function() {
     };
     chargerPlateformeOfficielle();
 })();
+
+
+/* ==========================================================================
+   REFONTE PLEIN ÉCRAN (ZÉRO NICHE INUTILE), PAIEMENT AVANT COURS & LIVE PRO
+   ========================================================================== */
+
+// 1. Style plein écran pur pour Inscription, Chat IA, Paramètres & Tableau de bord
+(function() {
+    const cssPro = document.createElement("style");
+    cssPro.textContent = [
+        "#ecranInscriptionGaranti, #ecranAssistantIA, #ecranDashboardEleve, #ecranNotifications, #ecranParametresPro { position: fixed !important; inset: 0 !important; width: 100% !important; height: 100% !important; max-width: 100% !important; background: #ffffff !important; z-index: 99982 !important; overflow-y: auto !important; padding: 16px 18px 90px 18px !important; box-sizing: border-box !important; margin: 0 !important; }",
+        "#ecranInscriptionGaranti .card, #zoneFormUniversel { background: transparent !important; border: none !important; box-shadow: none !important; padding: 0 !important; width: 100% !important; display: flex !important; flex-direction: column !important; gap: 12px !important; }",
+        "#ecranInscriptionGaranti input, #ecranInscriptionGaranti select, #ecranInscriptionGaranti textarea { width: 100% !important; padding: 13px !important; font-size: 15px !important; border-radius: 12px !important; border: 1.5px solid #cbd5e1 !important; background: #f8fafc !important; box-sizing: border-box !important; }",
+        ".niche-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 18px; padding: 15px; box-shadow: 0 6px 20px rgba(15,23,42,0.05); display: flex; flex-direction: column; justify-content: space-between; margin-bottom: 12px; }"
+    ].join("\n");
+    document.head.appendChild(cssPro);
+})();
+
+// 2. Correction du bouton Retour compact à gauche sur la page d'inscription plein écran
+ouvrirEcranInscriptionGaranti = function(titreSection, initFn) {
+    let sec = document.getElementById("ecranInscriptionGaranti");
+    if (!sec) {
+        sec = creerEl("section", { id: "ecranInscriptionGaranti", className: "screen" });
+        document.body.appendChild(sec);
+    }
+    sec.innerHTML = "";
+    const topBar = creerEl("div", {}, "display:flex;align-items:center;justify-content:flex-start;margin-bottom:16px;");
+    topBar.appendChild(creerEl("button", {
+        type: "button", className: "btn btn-outline", textContent: "← Retour",
+        onclick: function() { allerEcran("ecranChoix"); }
+    }, "width:auto !important;padding:8px 14px;font-size:13px;border-radius:10px;"));
+    sec.appendChild(topBar);
+
+    sec.appendChild(creerEl("div", { textContent: titreSection }, "font-size:11px;font-weight:800;color:#4f46e5;letter-spacing:0.6px;margin-bottom:4px;"));
+    const zoneForm = creerEl("div", { id: "zoneFormUniversel" });
+    sec.appendChild(zoneForm);
+
+    allerEcran("ecranInscriptionGaranti");
+    initFn(zoneForm);
+};
+
+// 3. Onglets séparés : Lives en Direct vs Professeurs & Cours Privés (avec Résumés & Aperçu 15s)
+let ongletActifOfficiel = "lives";
+
+chargerPlateformeOfficielle = function() {
+    const off = document.getElementById("ecranOfficiel");
+    if (!off) return;
+
+    // Nettoie les anciens conteneurs de secours
+    const ancienSecours = document.getElementById("zoneDemoSecours");
+    if (ancienSecours) ancienSecours.remove();
+
+    let zoneVitrine = document.getElementById("vitrineOfficiellePro");
+    if (!zoneVitrine) {
+        zoneVitrine = creerEl("div", { id: "vitrineOfficiellePro" }, "padding:12px;");
+        off.prepend(zoneVitrine);
+    }
+    zoneVitrine.innerHTML = "";
+
+    // Barre d'onglets cliquables (Lives en Direct | Professeurs & Cours Privés)
+    const barreOnglets = creerEl("div", {}, "display:grid;grid-template-columns:1fr 1fr;gap:8px;background:#f1f5f9;padding:5px;border-radius:14px;margin-bottom:14px;");
+    const btnTabLives = creerEl("button", {
+        type: "button", textContent: "Lives en Direct (" + listeLives.length + ")",
+        onclick: function() { ongletActifOfficiel = "lives"; chargerPlateformeOfficielle(); }
+    }, "padding:10px;border-radius:10px;border:none;font-weight:800;font-size:12.5px;cursor:pointer;background:" + (ongletActifOfficiel === "lives" ? "#4f46e5" : "transparent") + ";color:" + (ongletActifOfficiel === "lives" ? "#ffffff" : "#475569") + ";");
+
+    const btnTabProfs = creerEl("button", {
+        type: "button", textContent: "Profs & Cours Privés (" + listeProfs.length + ")",
+        onclick: function() { ongletActifOfficiel = "profs"; chargerPlateformeOfficielle(); }
+    }, "padding:10px;border-radius:10px;border:none;font-weight:800;font-size:12.5px;cursor:pointer;background:" + (ongletActifOfficiel === "profs" ? "#4f46e5" : "transparent") + ";color:" + (ongletActifOfficiel === "profs" ? "#ffffff" : "#475569") + ";");
+
+    barreOnglets.appendChild(btnTabLives);
+    barreOnglets.appendChild(btnTabProfs);
+    zoneVitrine.appendChild(barreOnglets);
+
+    if (ongletActifOfficiel === "lives") {
+        listeLives.forEach(function(l) {
+            const niche = creerEl("div", { className: "niche-card" });
+            const top = creerEl("div", {}, "display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;");
+            top.appendChild(creerEl("span", { textContent: "● EN DIRECT • " + l.classe }, "background:#fee2e2;color:#dc2626;font-size:10.5px;font-weight:800;padding:4px 9px;border-radius:999px;"));
+            top.appendChild(creerEl("span", { textContent: l.vues + " spectateurs" }, "font-size:11.5px;font-weight:700;color:#64748b;"));
+            niche.appendChild(top);
+
+            niche.appendChild(creerEl("h4", { textContent: l.titre }, "margin:0 0 4px 0;font-size:15.5px;color:#0f172a;"));
+            niche.appendChild(creerEl("p", { textContent: "Professeur : " + l.prof + " • Matière : " + l.matiere }, "font-size:12.5px;color:#475569;margin-bottom:10px;"));
+
+            // Aperçu gratuit 15s
+            niche.appendChild(creerEl("button", {
+                type: "button", textContent: "Aperçu gratuit 15s",
+                onclick: function() { afficherMessagePro("Aperçu gratuit (15s)", "Vous visionnez l'extrait en direct de « " + l.titre + " » avec " + l.prof + ". Payez l'accès pour débloquer tout le cours et poser vos questions.", "info"); }
+            }, "width:100%;background:#f8fafc;color:#334155;border:1px solid #cbd5e1;padding:8px;border-radius:10px;font-weight:700;font-size:12px;margin-bottom:10px;cursor:pointer;"));
+
+            // Prix en bas + bouton Payer & Rejoindre
+            const bas = creerEl("div", {}, "display:flex;justify-content:space-between;align-items:center;border-top:1px solid #f1f5f9;padding-top:10px;");
+            bas.appendChild(creerEl("div", { textContent: l.prix + " FCFA" }, "font-size:16px;font-weight:900;color:#4f46e5;"));
+            bas.appendChild(creerEl("button", {
+                type: "button", className: "btn btn-primary", textContent: "Payer & Rejoindre",
+                onclick: function() { payerEtOuvrirSeance(l.titre, l.prof, l.prix, l.vues, true); }
+            }, "padding:9px 14px;font-size:12.5px;"));
+            niche.appendChild(bas);
+            zoneVitrine.appendChild(niche);
+        });
+    } else {
+        listeProfs.forEach(function(p) {
+            const niche = creerEl("div", { className: "niche-card" });
+            const top = creerEl("div", {}, "display:flex;align-items:center;gap:10px;margin-bottom:8px;");
+            const av = creerEl("div");
+            av.innerHTML = renduAvatar(p.nom, null, "md", p.enLigne);
+            top.appendChild(av);
+
+            const info = creerEl("div");
+            info.appendChild(creerEl("div", { textContent: p.nom + " • " + p.note + "/5" }, "font-weight:800;font-size:14.5px;color:#0f172a;"));
+            info.appendChild(creerEl("div", { textContent: p.enLigne ? "En ligne (Appel vidéo disponible)" : "Hors ligne" }, "font-size:11.5px;font-weight:700;color:" + (p.enLigne ? "#059669" : "#64748b") + ";"));
+            top.appendChild(info);
+            niche.appendChild(top);
+
+            niche.appendChild(creerEl("p", { textContent: p.specialite + " (" + p.classe + ") — " + p.bio }, "font-size:12.5px;color:#475569;margin-bottom:10px;"));
+
+            // Bouton Lire le Résumé de Cours Privé
+            niche.appendChild(creerEl("button", {
+                type: "button", textContent: "Lire le résumé du cours officiel",
+                onclick: function() {
+                    afficherMessagePro("Résumé de cours • " + p.nom, "Chapitre : " + p.specialite + "\n\nI. Points clés à retenir\n• Définitions et formules essentielles du programme officiel.\n• Méthode de rédaction type examen.\n\nPour obtenir la fiche PDF complète et poser vos questions en direct, démarrez une séance privée.", "info");
+                }
+            }, "width:100%;background:#eef2ff;color:#4f46e5;border:none;padding:8px;border-radius:10px;font-weight:700;font-size:12px;margin-bottom:10px;cursor:pointer;"));
+
+            // Prix en bas + Appel Vidéo Privé
+            const bas = creerEl("div", {}, "display:flex;justify-content:space-between;align-items:center;border-top:1px solid #f1f5f9;padding-top:10px;");
+            bas.appendChild(creerEl("div", { textContent: p.tarif + " FCFA" }, "font-size:16px;font-weight:900;color:#0f172a;"));
+            bas.appendChild(creerEl("button", {
+                type: "button", className: "btn btn-primary", textContent: "Payer & Appel Vidéo",
+                onclick: function() { payerEtOuvrirSeance("Cours Privé : " + p.specialite, p.nom, p.tarif, 2, false); }
+            }, "padding:9px 14px;font-size:12.5px;"));
+            niche.appendChild(bas);
+            zoneVitrine.appendChild(niche);
+        });
+    }
+};
+
+// 4. Paiement obligatoire avant d'entrer dans le Live ou le Cours Privé
+function payerEtOuvrirSeance(titre, prof, prix, spectateurs, estLive) {
+    if (soldeEleve < prix) {
+        afficherMessagePro(
+            "Solde insuffisant (" + soldeEleve + " FCFA)",
+            "Vous devez déposer au moins " + (prix - soldeEleve) + " FCFA pour accéder à cette séance via Mobile Money (Wave, Orange Money, MTN, Moov).",
+            "erreur"
+        );
+        return;
+    }
+    soldeEleve -= prix;
+    const topSolde = document.getElementById("topSoldeEleve");
+    if (topSolde) topSolde.innerText = soldeEleve;
+
+    const email = (utilisateurActif && utilisateurActif.telephone) ? utilisateurActif.telephone : "eleve";
+    const hist = JSON.parse(localStorage.getItem("edusavoir_hist_" + email) || "[]");
+    hist.unshift({ titre: titre + " (" + prof + ")", montant: "-" + prix, date: new Date().toLocaleDateString("fr-FR") });
+    localStorage.setItem("edusavoir_hist_" + email, JSON.stringify(hist));
+
+    ouvrirSalleLivePro(titre, prof, prix, spectateurs, estLive);
+}
+
+
+/* ==========================================================================
+   MORCEAU B-1 : SALLE LIVE PRO (+ MONTER EN LIVE, RÉDUCTION) & 5 ÉTOILES
+   ========================================================================== */
+function ouvrirSalleLivePro(titre, prof, prix, spectateurs, estLive) {
+    let salle = document.getElementById("salleVideoPleinEcran");
+    if (!salle) {
+        salle = creerEl("div", { id: "salleVideoPleinEcran" });
+        document.body.appendChild(salle);
+    }
+    salle.innerHTML = "";
+    salle.dataset.reduit = "0";
+    salle.style.cssText = "position:fixed;inset:0;background:#090d16;color:#fff;z-index:99999;display:flex;flex-direction:column;justify-content:space-between;padding:14px;";
+
+    const barTop = creerEl("div", {}, "display:flex;justify-content:space-between;align-items:center;gap:8px;z-index:2;");
+    const btnReduire = creerEl("button", {
+        id: "btnReduireLive", type: "button", textContent: "↙ Réduire",
+        onclick: function() {
+            if (salle.dataset.reduit !== "1") {
+                salle.dataset.reduit = "1";
+                salle.style.cssText = "position:fixed;bottom:76px;left:12px;width:165px;height:105px;background:#0f172a;color:#fff;z-index:99999;border-radius:14px;padding:8px;box-shadow:0 10px 28px rgba(0,0,0,0.5);border:2px solid #4f46e5;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;";
+                btnReduire.innerText = "↗ Agrandir";
+                btnQuitter.style.display = "none";
+                badgeSpec.style.display = "none";
+                zoneChatOverlay.style.display = "none";
+                vignetteInvite.style.display = "none";
+                titreVideo.style.fontSize = "11px";
+                sousTitreVideo.style.display = "none";
+            } else {
+                salle.dataset.reduit = "0";
+                salle.style.cssText = "position:fixed;inset:0;background:#090d16;color:#fff;z-index:99999;display:flex;flex-direction:column;justify-content:space-between;padding:14px;";
+                btnReduire.innerText = "↙ Réduire";
+                btnQuitter.style.display = "inline-block";
+                badgeSpec.style.display = "inline-block";
+                zoneChatOverlay.style.display = "flex";
+                vignetteInvite.style.display = "flex";
+                titreVideo.style.fontSize = "18px";
+                sousTitreVideo.style.display = "block";
+            }
+        }
+    }, "background:rgba(255,255,255,0.18);color:#fff;border:none;padding:7px 11px;border-radius:10px;font-weight:800;font-size:12px;cursor:pointer;");
+
+    const badgeSpec = creerEl("span", { textContent: estLive ? "● DIRECT • " + spectateurs + " spectateurs" : "● APPEL PRIVÉ" }, "background:rgba(239,68,68,0.85);padding:5px 10px;border-radius:999px;font-size:11px;font-weight:800;");
+    const btnQuitter = creerEl("button", {
+        type: "button", textContent: "Quitter & Noter",
+        onclick: function() { salle.remove(); ouvrirEvaluation5Etoiles(prix, prof); }
+    }, "background:#ef4444;color:#fff;border:none;padding:7px 11px;border-radius:10px;font-weight:800;font-size:12px;cursor:pointer;");
+
+    barTop.appendChild(btnReduire);
+    barTop.appendChild(badgeSpec);
+    barTop.appendChild(btnQuitter);
+    salle.appendChild(barTop);
+
+    const scene = creerEl("div", {}, "position:relative;flex:1;background:#111827;border-radius:18px;margin:10px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px;overflow:hidden;");
+    const titreVideo = creerEl("h3", { textContent: titre }, "margin:0 0 6px 0;font-size:18px;");
+    const sousTitreVideo = creerEl("p", { textContent: "Professeur : " + prof + " • Tableau interactif en direct" }, "font-size:12.5px;color:#94a3b8;margin:0;");
+    scene.appendChild(titreVideo);
+    scene.appendChild(sousTitreVideo);
+
+    const vignetteInvite = creerEl("button", {
+        type: "button",
+        title: "Demander à monter sur le Live",
+        onclick: function() {
+            afficherMessagePro("Demande envoyée", "Votre demande pour monter en vidéo sur le Live avec " + prof + " a été envoyée.", "succes");
+        }
+    }, "position:absolute;top:12px;right:12px;width:68px;height:88px;background:rgba(255,255,255,0.1);border:1.5px dashed rgba(255,255,255,0.5);border-radius:12px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;");
+    vignetteInvite.innerHTML = '<span style="font-size:22px;font-weight:800;line-height:1;">+</span><span style="font-size:9.5px;font-weight:700;">Monter</span>';
+    scene.appendChild(vignetteInvite);
+
+    const filChat = creerEl("div", {}, "position:absolute;bottom:10px;left:10px;right:10px;max-height:110px;overflow-y:auto;display:flex;flex-direction:column;align-items:flex-start;gap:4px;pointer-events:none;");
+    scene.appendChild(filChat);
+    salle.appendChild(scene);
+
+    const zoneChatOverlay = creerEl("div", {}, "display:flex;gap:8px;");
+    const inp = creerEl("input", { type: "text", placeholder: "Poser une question en direct..." }, "margin:0;flex:1;background:#1e293b;color:#fff;border:1px solid #334155;padding:10px 12px;border-radius:12px;");
+    zoneChatOverlay.appendChild(inp);
+    zoneChatOverlay.appendChild(creerEl("button", {
+        type: "button", className: "btn btn-primary", textContent: "Envoyer",
+        onclick: function() {
+            if (!inp.value.trim()) return;
+            const bulle = creerEl("div", { textContent: (nomUserCourant || "Élève") + " : " + inp.value.trim() }, "background:rgba(15,23,42,0.72);padding:5px 10px;border-radius:10px;font-size:12px;color:#f8fafc;");
+            filChat.appendChild(bulle);
+            filChat.scrollTop = filChat.scrollHeight;
+            inp.value = "";
+        }
+    }));
+    salle.appendChild(zoneChatOverlay);
+}
+
+function ouvrirEvaluation5Etoiles(prix, nomProf) {
+    let mod = document.getElementById("modalEval5Etoiles");
+    if (!mod) {
+        mod = creerEl("div", { id: "modalEval5Etoiles", className: "modal" });
+        document.body.appendChild(mod);
+    }
+    mod.innerHTML = "";
+    noteEtoileChoisie = 5;
+
+    const box = creerEl("div", { className: "modal-box" }, "max-width:410px;text-align:center;");
+    box.appendChild(creerEl("h3", { textContent: "Qualifiez la séance avec " + nomProf }, "margin-bottom:6px;"));
+    box.appendChild(creerEl("p", { textContent: "Votre note aide " + nomProf + " à obtenir le badge Professeur Premium." }, "font-size:12.5px;color:#64748b;margin-bottom:12px;"));
+
+    const starsRow = creerEl("div", {}, "display:flex;gap:8px;justify-content:center;margin:10px 0;");
+    const lblNote = creerEl("p", { textContent: "5/5 étoiles • Satisfaisant (80% versés au prof)" }, "font-weight:700;font-size:12.5px;color:#4f46e5;margin-bottom:10px;");
+
+    for (let i = 1; i <= 5; i++) {
+        (function(val) {
+            const btnStar = creerEl("button", {
+                type: "button", className: "star-item", textContent: "★",
+                onclick: function() {
+                    noteEtoileChoisie = val;
+                    document.querySelectorAll(".star-item").forEach(function(s, idx) {
+                        s.style.color = idx < val ? "#f59e0b" : "#cbd5e1";
+                    });
+                    lblNote.innerText = val <= 2
+                        ? (val + "/5 étoiles • Insatisfaisant (50% versés au prof)")
+                        : (val + "/5 étoiles • Satisfaisant (80% versés au prof)");
+                }
+            }, "font-size:34px;background:none;border:none;color:#f59e0b;cursor:pointer;");
+            starsRow.appendChild(btnStar);
+        })(i);
+    }
+    box.appendChild(starsRow);
+    box.appendChild(lblNote);
+
+    const avisInp = creerEl("input", { type: "text", placeholder: "Écrivez votre avis public sur le professeur..." }, "margin-bottom:12px;");
+    box.appendChild(avisInp);
+
+    box.appendChild(creerEl("button", {
+        type: "button", className: "btn btn-primary", textContent: "Valider ma note et mon avis",
+        onclick: function() {
+            const taux = noteEtoileChoisie <= 2 ? 0.50 : 0.80;
+            const gainProf = Math.round(prix * taux);
+            fermerModal("modalEval5Etoiles");
+            afficherMessagePro(
+                "Merci pour votre évaluation !",
+                "Note attribuée : " + noteEtoileChoisie + "/5 étoiles\nMontant payé : " + prix + " FCFA\n• Part professeur : " + gainProf + " FCFA\n• Frais plateforme : " + (prix - gainProf) + " FCFA",
+                "succes"
+            );
+        }
+    }, "width:100%;"));
+
+    mod.appendChild(box);
+    mod.classList.add("active");
+}
+/* ==========================================================================
+   MORCEAU B-2 : DASHBOARD APPRENANT COMPLET & CHAT IA PLEIN ÉCRAN
+   ========================================================================== */
+ouvrirDashboardEleveComplet = function() {
+    let ecranEl = document.getElementById("ecranDashboardEleve");
+    if (!ecranEl) {
+        ecranEl = creerEl("section", { id: "ecranDashboardEleve", className: "screen" });
+        document.body.appendChild(ecranEl);
+    }
+    ecranEl.innerHTML = "";
+    const u = utilisateurActif || {};
+    const email = u.telephone || "non renseigné";
+    const hist = JSON.parse(localStorage.getItem("edusavoir_hist_" + email) || "[]");
+
+    const topNav = creerEl("div", {}, "display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;");
+    topNav.appendChild(creerEl("button", {
+        type: "button", className: "btn btn-outline", textContent: "← Retour",
+        onclick: function() { allerEcran("ecranOfficiel"); }
+    }, "width:auto !important;font-size:12.5px;padding:7px 12px;"));
+    topNav.appendChild(creerEl("span", { textContent: "Tableau de Bord Apprenant" }, "font-size:14px;font-weight:800;color:#0f172a;"));
+    ecranEl.appendChild(topNav);
+
+    const banniere = creerEl("div", {}, "background:linear-gradient(135deg,#0f172a,#4f46e5);color:#fff;padding:18px;border-radius:20px;margin-bottom:14px;");
+    const rowIdentite = creerEl("div", {}, "display:flex;align-items:center;gap:12px;margin-bottom:14px;");
+    const avBox = creerEl("div", {}, "cursor:pointer;");
+    avBox.innerHTML = renduAvatar(u.prenom || "Élève", photoUserUpload, "lg", null);
+
+    const inputPhoto = creerEl("input", { type: "file", accept: "image/*" }, "display:none;");
+    inputPhoto.onchange = function() {
+        const f = inputPhoto.files && inputPhoto.files.item(0);
+        if (f) {
+            const reader = new FileReader();
+            reader.onload = function(ev) {
+                photoUserUpload = ev.target.result;
+                localStorage.setItem("edusavoir_photo_" + email, photoUserUpload);
+                mettreAJourBarreHaut(nomUserCourant || "Élève", u.classe_filiere || "3ème", soldeEleve, false);
+                ouvrirDashboardEleveComplet();
+            };
+            reader.readAsDataURL(f);
+        }
+    };
+    avBox.onclick = function() { inputPhoto.click(); };
+    rowIdentite.appendChild(inputPhoto);
+    rowIdentite.appendChild(avBox);
+
+    const infosTxt = creerEl("div");
+    infosTxt.appendChild(creerEl("div", { textContent: (u.prenom || "Apprenant") + " " + (u.nom || "") }, "font-size:18px;font-weight:900;"));
+    infosTxt.appendChild(creerEl("div", { textContent: "Classe : " + (u.classe_filiere || "3ème") + " • " + (u.ville || "Abidjan") }, "font-size:12px;opacity:0.9;"));
+    infosTxt.appendChild(creerEl("button", {
+        type: "button", textContent: "Changer ma photo de profil", onclick: function() { inputPhoto.click(); }
+    }, "margin-top:6px;background:rgba(255,255,255,0.2);color:#fff;border:none;padding:5px 10px;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;"));
+    rowIdentite.appendChild(infosTxt);
+    banniere.appendChild(rowIdentite);
+
+    const soldeBox = creerEl("div", {}, "display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,0.14);padding:12px 14px;border-radius:14px;");
+    const sLeft = creerEl("div");
+    sLeft.appendChild(creerEl("div", { textContent: "Solde disponible" }, "font-size:11px;opacity:0.85;"));
+    sLeft.appendChild(creerEl("div", { textContent: soldeEleve + " FCFA" }, "font-size:19px;font-weight:900;"));
+    soldeBox.appendChild(sLeft);
+    soldeBox.appendChild(creerEl("button", {
+        type: "button", textContent: "+ Recharger",
+        onclick: function() { ouvrirModal("modalDepotEleve"); }
+    }, "background:#facc15;color:#1e1b4b;border:none;padding:8px 14px;border-radius:10px;font-weight:800;font-size:12px;cursor:pointer;"));
+    banniere.appendChild(soldeBox);
+    ecranEl.appendChild(banniere);
+
+    const blocCoord = creerEl("div", { className: "niche-card" });
+    blocCoord.appendChild(creerEl("h4", { textContent: "Mes Coordonnées Personnelles" }, "margin:0 0 10px 0;font-size:14px;color:#0f172a;"));
+    const lignesCoord = new Array(
+        { k: "Nom complet", v: (u.prenom || "-") + " " + (u.nom || "-") },
+        { k: "Adresse Email", v: email },
+        { k: "Niveau / Classe", v: u.classe_filiere || "Non précisé" },
+        { k: "Ville / Pays", v: (u.ville || "Abidjan") + ", Côte d'Ivoire" },
+        { k: "Statut du compte", v: "Actif & Vérifié" }
+    );
+    lignesCoord.forEach(function(item) {
+        const r = creerEl("div", {}, "display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #f1f5f9;font-size:12.5px;");
+        r.appendChild(creerEl("span", { textContent: item.k }, "color:#64748b;"));
+        r.appendChild(creerEl("strong", { textContent: item.v }, "color:#0f172a;"));
+        blocCoord.appendChild(r);
+    });
+    ecranEl.appendChild(blocCoord);
+
+    const blocHist = creerEl("div", { className: "niche-card" });
+    blocHist.appendChild(creerEl("h4", { textContent: "Historique de mes paiements & cours" }, "margin:0 0 10px 0;font-size:14px;color:#0f172a;"));
+    if (hist.length === 0) {
+        blocHist.appendChild(creerEl("p", { textContent: "Aucune séance payée pour le moment." }, "font-size:12px;color:#64748b;margin:0;"));
+    } else {
+        hist.forEach(function(h) {
+            const r = creerEl("div", {}, "display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #f1f5f9;font-size:12.5px;");
+            r.appendChild(creerEl("span", { textContent: h.titre + " (" + h.date + ")" }));
+            r.appendChild(creerEl("strong", { textContent: h.montant + " F" }, "color:#4f46e5;"));
+            blocHist.appendChild(r);
+        });
+    }
+    ecranEl.appendChild(blocHist);
+
+    const btnDeco = creerEl("button", { type: "button", onclick: deconnecterSession }, "width:100%;display:flex;align-items:center;justify-content:center;gap:8px;background:#fee2e2;color:#dc2626;border:none;padding:13px;border-radius:14px;font-weight:800;font-size:13.5px;margin-top:8px;cursor:pointer;");
+    btnDeco.innerHTML = SVG_ICONS.logout + "<span>Se déconnecter de mon compte</span>";
+    ecranEl.appendChild(btnDeco);
+
+    allerEcran("ecranDashboardEleve");
+};
+
+ouvrirPageAssistantIA = function() {
+    let sec = document.getElementById("ecranAssistantIA");
+    if (!sec) {
+        sec = creerEl("section", { id: "ecranAssistantIA", className: "screen" });
+        document.body.appendChild(sec);
+    }
+    sec.innerHTML = "";
+    sec.style.display = "flex";
+    sec.style.flexDirection = "column";
+
+    const top = creerEl("div", {}, "display:flex;align-items:center;justify-content:space-between;padding-bottom:12px;border-bottom:1px solid #e2e8f0;margin-bottom:10px;");
+    top.appendChild(creerEl("button", { type: "button", className: "btn btn-outline", textContent: "← Retour", onclick: function() { allerEcran("ecranOfficiel"); } }, "width:auto !important;font-size:12px;padding:7px 12px;"));
+    top.appendChild(creerEl("h3", { textContent: "Assistant Pédagogique IA" }, "margin:0;font-size:16px;"));
+    top.appendChild(creerEl("span", { textContent: "En ligne" }, "font-size:11px;font-weight:800;color:#10b981;"));
+    sec.appendChild(top);
+
+    const fil = creerEl("div", { id: "filDiscussionIA" }, "flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:6px 0;");
+    const msg0 = creerEl("div", {}, "background:#eef2ff;color:#1e1b4b;padding:12px 14px;border-radius:16px;font-size:13.5px;max-width:85%;");
+    msg0.textContent = "Bonjour ! Je suis l'Assistant IA EduSavoir CI. Écrivez votre question de cours ou votre demande d'aide ci-dessous.";
+    fil.appendChild(msg0);
+    sec.appendChild(fil);
+
+    const formChat = creerEl("div", {}, "display:flex;gap:8px;padding-top:10px;border-top:1px solid #e2e8f0;");
+    const champ = creerEl("input", { type: "text", placeholder: "Écrivez votre question ici..." }, "margin:0;flex:1;padding:12px;border-radius:12px;border:1.5px solid #cbd5e1;");
+    formChat.appendChild(champ);
+    formChat.appendChild(creerEl("button", {
+        type: "button", className: "btn btn-primary", textContent: "Envoyer",
+        onclick: function() {
+            const q = champ.value.trim();
+            if (!q) return;
+            const uMsg = creerEl("div", {}, "align-self:flex-end;background:#4f46e5;color:#fff;padding:10px 14px;border-radius:16px;font-size:13.5px;max-width:82%;");
+            uMsg.textContent = q;
+            fil.appendChild(uMsg);
+            champ.value = "";
+            const iaMsg = creerEl("div", {}, "align-self:flex-start;background:#f8fafc;border:1px solid #e2e8f0;color:#0f172a;padding:12px 14px;border-radius:16px;font-size:13.5px;max-width:85%;");
+            iaMsg.textContent = "Réponse EduSavoir IA sur « " + q + " » : commencez par poser les données du problème, appliquez la règle officielle du programme ivoirien, puis rédigez la conclusion.";
+            fil.appendChild(iaMsg);
+            fil.scrollTop = fil.scrollHeight;
+        }
+    }, "width:auto !important;padding:0 16px;"));
+    sec.appendChild(formChat);
+    allerEcran("ecranAssistantIA");
+};
+
+chargerPlateformeOfficielle();
