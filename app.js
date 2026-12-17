@@ -1004,3 +1004,50 @@ window.addEventListener("load", function() {
         allerEcran("ecranBienvenue");
     }
 });
+
+
+/* ==========================================================================
+   CORRECTIF : FORMULAIRE INSCRIPTION VERTICAL LARGE + PROFS D'EXEMPLE VISIBLES
+   ========================================================================== */
+(function() {
+    const fixLayout = document.createElement("style");
+    fixLayout.textContent = [
+        "#ecranInscriptionGaranti, #ecranInscriptionGaranti .card, #zoneFormUniversel, #formInscription, #formProfSteps { display: flex !important; flex-direction: column !important; width: 100% !important; max-width: 100% !important; box-sizing: border-box !important; gap: 10px !important; }",
+        "#ecranInscriptionGaranti input, #ecranInscriptionGaranti select, #ecranInscriptionGaranti textarea, #ecranInscriptionGaranti button { width: 100% !important; box-sizing: border-box !important; font-size: 15px !important; padding: 12px !important; }",
+        "#tabLives, #tabProfs { display: block !important; }"
+    ].join("\n");
+    document.head.appendChild(fixLayout);
+
+    // Garantit que les professeurs & Lives d'exemple s'affichent toujours sur ecranOfficiel
+    const oldCharger = chargerPlateformeOfficielle;
+    chargerPlateformeOfficielle = function() {
+        oldCharger();
+        const off = document.getElementById("ecranOfficiel");
+        if (!off) return;
+        const gLives = document.getElementById("gridLives");
+        const gProfs = document.getElementById("gridProfs");
+        if ((!gLives || gLives.innerHTML === "") && (!gProfs || gProfs.innerHTML === "")) {
+            let zoneDemo = document.getElementById("zoneDemoSecours");
+            if (!zoneDemo) {
+                zoneDemo = creerEl("div", { id: "zoneDemoSecours" }, "padding:12px;display:flex;flex-direction:column;gap:12px;");
+                off.appendChild(zoneDemo);
+            }
+            zoneDemo.innerHTML = "";
+            listeLives.forEach(function(l) {
+                const c = creerEl("div", { className: "card" }, "padding:14px;border-radius:16px;background:#fff;");
+                c.appendChild(creerEl("div", { textContent: "EN DIRECT • " + l.prof }, "font-size:11px;font-weight:800;color:#ef4444;margin-bottom:4px;"));
+                c.appendChild(creerEl("h4", { textContent: l.titre }, "margin:0 0 8px 0;font-size:15px;"));
+                c.appendChild(creerEl("button", { type: "button", className: "btn btn-primary", textContent: "Rejoindre le Live (" + l.prix + " F)", onclick: function() { ouvrirLivePleinEcran(l.titre, l.prof, l.prix); } }, "width:100%;"));
+                zoneDemo.appendChild(c);
+            });
+            listeProfs.forEach(function(p) {
+                const c = creerEl("div", { className: "card" }, "padding:14px;border-radius:16px;background:#fff;");
+                c.appendChild(creerEl("strong", { textContent: p.nom + " • " + (p.enLigne ? "En ligne" : "Hors ligne") }));
+                c.appendChild(creerEl("p", { textContent: p.specialite + " (" + p.classe + ")" }, "font-size:12.5px;color:#64748b;margin:4px 0 8px 0;"));
+                c.appendChild(creerEl("button", { type: "button", className: "btn btn-outline", textContent: "Appel Vidéo Privé (" + p.tarif + " F)", onclick: function() { ouvrirLivePleinEcran("Séance Privée : " + p.specialite, p.nom, p.tarif); } }, "width:100%;"));
+                zoneDemo.appendChild(c);
+            });
+        }
+    };
+    chargerPlateformeOfficielle();
+})();
