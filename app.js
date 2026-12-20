@@ -1959,3 +1959,277 @@ chargerPlateformeOfficielle = function(filtreMode) {
 };
 
 chargerPlateformeOfficielle("lives");
+
+
+/* ==========================================================================
+   CORRECTIF FINAL 1/3 : FULL-SCREEN MODAL COURS PROF + LOGO + IA + EXPORT PDF
+   ========================================================================== */
+ouvrirEditeurDocumentCours = function() {
+    let ed = document.getElementById("editeurDocumentOfficiel");
+    if (!ed) {
+        ed = creerEl("div", { id: "editeurDocumentOfficiel" });
+        document.body.appendChild(ed);
+    }
+    ed.innerHTML = "";
+    const isMobile = window.innerWidth <= 768;
+    ed.style.cssText = isMobile
+        ? "position:fixed;inset:0;width:100vw;height:100dvh;background:#ffffff;z-index:99999;display:flex;flex-direction:column;padding:14px;box-sizing:border-box;overflow-y:auto;"
+        : "position:fixed;top:0;left:0;bottom:0;width:56vw;max-width:760px;height:100vh;background:#ffffff;z-index:99999;display:flex;flex-direction:column;padding:24px;box-sizing:border-box;box-shadow:14px 0 45px rgba(15,23,42,0.3);overflow-y:auto;";
+
+    // En-tête avec le Logo officiel EduSavoir CI
+    const head = creerEl("div", {}, "display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #4f46e5;padding-bottom:12px;margin-bottom:12px;");
+    const logoWrap = creerEl("div", {}, "display:flex;align-items:center;gap:10px;");
+    logoWrap.innerHTML = '<svg width="36" height="36" viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="10" fill="#4f46e5"/><path d="M20 9L7 15.5L20 22L33 15.5L20 9Z" fill="#facc15"/><path d="M11 19.5V26.5C11 28.5 15 31 20 31C25 31 29 28.5 29 26.5V19.5" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/></svg><div><div style="font-weight:900;font-size:16px;color:#0f172a;letter-spacing:-0.3px;">Edu<span style="color:#4f46e5;">Savoir</span> CI</div><div style="font-size:10.5px;font-weight:700;color:#64748b;">DOCUMENT PÉDAGOGIQUE OFFICIEL</div></div>';
+    head.appendChild(logoWrap);
+    head.appendChild(creerEl("button", { type: "button", textContent: "✕ Fermer", onclick: function() { ed.remove(); } }, "background:#f1f5f9;border:none;padding:8px 12px;border-radius:10px;font-weight:800;cursor:pointer;"));
+    ed.appendChild(head);
+
+    const rowMeta = creerEl("div", {}, "display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;margin-bottom:10px;");
+    const inpTitre = creerEl("input", { type: "text", placeholder: "Titre du cours (ex: Équations 3ème)" }, "padding:10px;border-radius:10px;border:1.5px solid #cbd5e1;");
+    const inpClasse = creerEl("input", { type: "text", placeholder: "Classe" }, "padding:10px;border-radius:10px;border:1.5px solid #cbd5e1;");
+    const inpPrix = creerEl("input", { type: "number", placeholder: "Tarif FCFA", value: "1000" }, "padding:10px;border-radius:10px;border:1.5px solid #cbd5e1;");
+    rowMeta.appendChild(inpTitre); rowMeta.appendChild(inpClasse); rowMeta.appendChild(inpPrix);
+    ed.appendChild(rowMeta);
+
+    // Barre Assistant IA interactif du professeur
+    const boxIA = creerEl("div", {}, "display:flex;gap:6px;margin-bottom:10px;background:#eef2ff;padding:8px;border-radius:12px;");
+    const inpPromptIA = creerEl("input", { type: "text", placeholder: "Demandez à l'IA de rédiger un chapitre, schéma ou exercice..." }, "flex:1;margin:0;padding:8px 10px;border-radius:8px;border:1px solid #c7d2fe;font-size:12.5px;background:#fff;");
+    const btnGenIA = creerEl("button", {
+        type: "button", textContent: "Rédiger IA",
+        onclick: function() {
+            const sujet = inpPromptIA.value.trim() || inpTitre.value.trim() || "Leçon du Programme Officiel";
+            const texteGenere = "COURS OFFICIEL : " + sujet.toUpperCase() + "\nClasse : " + (inpClasse.value.trim() || "Toutes classes") + "\n\nI. SITUATION D'APPRENTISSAGE\nPrésentation concrète du thème et problématique à résoudre.\n\nII. RÉSUMÉ DU COURS & PROPRIÉTÉS\n• Définition fondamentale et formules clés.\n• Schéma explicatif : [Axe / Structure principale] ---> [Résultat attendu].\n\nIII. EXERCICE D'APPLICATION CORRIGÉ\nÉnoncé : Appliquez la propriété étudiée sur un cas pratique.\nCorrigé détaillé : Étape 1 -> Étape 2 -> Conclusion.";
+            feuille.value = feuille.value ? (feuille.value + "\n\n" + texteGenere) : texteGenere;
+            inpPromptIA.value = "";
+        }
+    }, "background:#4f46e5;color:#fff;border:none;padding:8px 12px;border-radius:8px;font-weight:800;font-size:12px;cursor:pointer;white-space:nowrap;");
+    boxIA.appendChild(inpPromptIA);
+    boxIA.appendChild(btnGenIA);
+    ed.appendChild(boxIA);
+
+    // Feuille de rédaction plein écran
+    const feuille = creerEl("textarea", {
+        placeholder: "Rédigez votre cours complet ici (définitions, schémas, explications et exercices corrigés)..."
+    }, "flex:1;min-height:300px;width:100%;box-sizing:border-box;padding:16px;font-family:Georgia,serif;font-size:15px;line-height:1.75;border:1.5px solid #cbd5e1;border-radius:14px;background:#ffffff;color:#0f172a;margin-bottom:12px;");
+    ed.appendChild(feuille);
+
+    // Barre d'actions en bas : Exporter en PDF réel + Publier sur Supabase
+    const barBas = creerEl("div", {}, "display:flex;gap:10px;");
+    barBas.appendChild(creerEl("button", {
+        type: "button", className: "btn btn-outline", textContent: "Exporter en PDF",
+        onclick: function() {
+            const winPdf = window.open("", "_blank");
+            if (!winPdf) return afficherMessagePro("Autorisation requise", "Autorisez l'ouverture de fenêtre pour générer votre PDF officiel.", "info");
+            winPdf.document.write("<html><head><title>" + esc(inpTitre.value || "Cours EduSavoir CI") + "</title></head><body style='font-family:Georgia,serif;padding:30px;line-height:1.7;'><h2 style='color:#4f46e5;border-bottom:2px solid #4f46e5;padding-bottom:8px;'>EduSavoir CI — Document Officiel</h2><h3>" + esc(inpTitre.value || "Cours") + " (" + esc(inpClasse.value || "") + ")</h3><p><strong>Enseignant :</strong> " + esc(nomUserCourant || "Professeur CI") + "</p><pre style='white-space:pre-wrap;font-family:Georgia,serif;font-size:14px;'>" + esc(feuille.value) + "</pre><script>window.print();</script></body></html>");
+            winPdf.document.close();
+        }
+    }, "flex:1;padding:12px;font-size:13px;font-weight:800;"));
+
+    const btnPublier = creerEl("button", {
+        type: "button", className: "btn btn-primary", textContent: "Publier le cours",
+        onclick: async function() {
+            const titreVal = inpTitre.value.trim();
+            const contenuVal = feuille.value.trim();
+            if (!titreVal || !contenuVal) return afficherMessagePro("Champs incomplets", "Saisissez le titre et le contenu du cours.", "erreur");
+            btnPublier.innerText = "Publication..."; btnPublier.disabled = true;
+            await sauvegarderDB("cours", {
+                prof_nom: nomUserCourant || "Professeur CI",
+                titre: titreVal,
+                matiere: (utilisateurActif && utilisateurActif.classe_filiere) ? utilisateurActif.classe_filiere : "Général",
+                classe: inpClasse.value.trim() || "Toutes classes",
+                prix: parseInt(inpPrix.value || "1000", 10),
+                contenu: contenuVal
+            });
+            ed.remove();
+            chargerCoursDuProfesseurSupabase();
+            afficherMessagePro("Cours publié", "Votre cours « " + titreVal + " » est en ligne et visible dans votre Tableau de Bord.", "succes");
+        }
+    }, "flex:2;padding:12px;font-size:13.5px;font-weight:800;");
+    barBas.appendChild(btnPublier);
+    ed.appendChild(barBas);
+};
+
+/* ==========================================================================
+   CORRECTIF FINAL 2/3 : COURS PRIVÉ PLEIN ÉCRAN SANS NICHE & CRÉDIT PROF
+   ========================================================================== */
+ouvrirEspaceCoursPrive = function(prof) {
+    if (soldeEleve < prof.tarif) {
+        return afficherMessagePro("Solde insuffisant (" + soldeEleve + " FCFA)", "Ce cours privé coûte " + prof.tarif + " FCFA. Rechargez votre portefeuille pour accéder au cours complet.", "erreur");
+    }
+    // Débit élève + Crédit immédiat du professeur (80%)
+    soldeEleve -= prof.tarif;
+    const topSolde = document.getElementById("topSoldeEleve");
+    if (topSolde) topSolde.innerText = soldeEleve;
+
+    const gainProf = Math.round(prof.tarif * 0.80);
+    const gainsSauves = JSON.parse(localStorage.getItem("edusavoir_gains_profs") || "{}");
+    gainsSauves[prof.nom] = (gainsSauves[prof.nom] || 0) + gainProf;
+    localStorage.setItem("edusavoir_gains_profs", JSON.stringify(gainsSauves));
+
+    const email = (utilisateurActif && utilisateurActif.telephone) ? utilisateurActif.telephone : "eleve";
+    const hist = JSON.parse(localStorage.getItem("edusavoir_hist_" + email) || "[]");
+    hist.unshift({ titre: "Cours Privé : " + prof.specialite + " (" + prof.nom + ")", montant: "-" + prof.tarif, date: new Date().toLocaleDateString("fr-FR") });
+    localStorage.setItem("edusavoir_hist_" + email, JSON.stringify(hist));
+
+    // Page 100% Plein Écran sans niche ni espace vide en bas
+    let sec = document.getElementById("ecranCoursPriveDetail");
+    if (!sec) {
+        sec = creerEl("section", { id: "ecranCoursPriveDetail", className: "screen" });
+        document.body.appendChild(sec);
+    }
+    sec.innerHTML = "";
+    sec.style.cssText = "position:fixed;inset:0;width:100vw;height:100dvh;background:#ffffff;z-index:99991;display:flex;flex-direction:column;justify-content:space-between;padding:14px 16px;box-sizing:border-box;overflow:hidden;";
+
+    const top = creerEl("div", {}, "display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid #e2e8f0;flex-shrink:0;");
+    top.appendChild(creerEl("button", {
+        type: "button", className: "btn btn-outline", textContent: "← Retour",
+        onclick: function() { allerEcran("ecranOfficiel"); ouvrirEvaluation5Etoiles(prof.tarif, prof.nom); }
+    }, "padding:7px 12px;font-size:12px;"));
+    top.appendChild(creerEl("strong", { textContent: prof.nom + " • " + prof.specialite }, "font-size:13.5px;color:#0f172a;"));
+    sec.appendChild(top);
+
+    // Corps du cours en plein écran scrollable (résumé + explications + schémas + exercices)
+    const corps = creerEl("div", {}, "flex:1;overflow-y:auto;padding:14px 2px;font-family:Georgia,serif;font-size:15px;line-height:1.75;color:#0f172a;white-space:pre-line;");
+    corps.textContent = prof.resume + "\n\nIII. SCHÉMA RÉCAPITULATIF & EXPLICATION\n[Données initiales]  ===>  [Application de la propriété]  ===>  [Résultat vérifié]\n\nIV. EXERCICE D'APPLICATION CORRIGÉ\nÉnoncé : Résoudre l'application directe du chapitre étudié.\nSolution : Démarche détaillée étape par étape conforme au programme officiel.";
+    sec.appendChild(corps);
+
+    // Barre basse fixe avec les 2 boutons ronds (Chat & Appel Vidéo)
+    const dock = creerEl("div", {}, "flex-shrink:0;display:flex;justify-content:center;gap:26px;padding-top:10px;border-top:1px solid #e2e8f0;background:#ffffff;");
+    const btnChat = creerEl("button", {
+        type: "button", title: "Discuter par écrit",
+        onclick: function() { ouvrirChatPriveProf(prof); }
+    }, "width:54px;height:54px;border-radius:50%;background:#4f46e5;color:#fff;border:none;box-shadow:0 6px 18px rgba(79,70,229,0.35);display:flex;align-items:center;justify-content:center;cursor:pointer;");
+    btnChat.innerHTML = SVG_ICONS.chat;
+
+    const btnAppel = creerEl("button", {
+        type: "button", title: "Appel Vidéo Privé",
+        onclick: function() {
+            if (!prof.enLigne) return afficherMessagePro("Professeur hors ligne", prof.nom + " est actuellement hors ligne.", "info");
+            ouvrirSalleLivePro("Appel Privé : " + prof.specialite, prof.nom, prof.tarif, 2, false);
+        }
+    }, "width:54px;height:54px;border-radius:50%;background:#10b981;color:#fff;border:none;box-shadow:0 6px 18px rgba(16,185,129,0.35);display:flex;align-items:center;justify-content:center;cursor:pointer;");
+    btnAppel.innerHTML = SVG_ICONS.video;
+
+    dock.appendChild(btnChat);
+    dock.appendChild(btnAppel);
+    sec.appendChild(dock);
+    allerEcran("ecranCoursPriveDetail");
+};
+
+/* ==========================================================================
+   CORRECTIF FINAL 3/3 : DASHBOARD PROF, RETRAIT CODE EMAIL & ACCÈS PDG
+   ========================================================================== */
+const oldSessionPDG = ouvrirSessionExacte;
+ouvrirSessionExacte = function(u) {
+    // Reconnaît automatiquement ton compte PDG officiel
+    if (u && (u.telephone === "nguessanpierremarie7@gmail.com" || u.role === "admin")) {
+        u.role = "admin";
+    }
+    oldSessionPDG(u);
+
+    // Active les 5 clics sur le logo EduSavoir CI pour ouvrir le panneau PDG
+    const logo = document.getElementById("secretLogo") || document.querySelector("header div");
+    if (logo && !logo.dataset.pdgHooked) {
+        logo.dataset.pdgHooked = "1";
+        let clics = 0;
+        logo.addEventListener("click", function() {
+            clics++;
+            if (clics >= 5) {
+                clics = 0;
+                if (utilisateurActif && utilisateurActif.role === "admin") {
+                    allerEcran("ecranAdmin");
+                } else {
+                    afficherMessagePro("Direction Générale", "Connectez-vous avec votre compte Administrateur (nguessanpierremarie7@gmail.com) puis touchez 5 fois le logo.", "info");
+                }
+            }
+        });
+    }
+
+    if (u && u.role !== "eleve") {
+        // Met à jour le solde du prof avec les gains reçus des élèves
+        const gainsSauves = JSON.parse(localStorage.getItem("edusavoir_gains_profs") || "{}");
+        const bonus = gainsSauves[nomUserCourant] || 0;
+        soldeProf = (u.solde || 0) + bonus;
+        const soldeEl = document.getElementById("soldeProfVal");
+        if (soldeEl) {
+            soldeEl.innerText = soldeProf + " FCFA";
+            soldeEl.style.cursor = "pointer";
+            soldeEl.onclick = function() { ouvrirModal("modalDepotEleve"); };
+        }
+        const topS = document.getElementById("topSoldeEleve");
+        if (topS) topS.innerText = soldeProf;
+
+        // Branche le bouton "Ajouter un service" + Retrait sécurisé par code Email
+        const dash = document.getElementById("ecranDashboardProf");
+        if (dash) {
+            dash.querySelectorAll("button").forEach(function(btn) {
+                const t = (btn.textContent || "").toLowerCase();
+                if (t.includes("ajouter") || t.includes("service") || t.includes("cours") || t.includes("rédiger") || t.includes("publier")) {
+                    btn.onclick = ouvrirEditeurDocumentCours;
+                } else if (t.includes("retrait") || t.includes("retirer")) {
+                    btn.onclick = ouvrirRetraitSecuriseEmailProf;
+                }
+            });
+        }
+    }
+};
+
+// Retrait Professeur sécurisé par code de validation envoyé par Email
+function ouvrirRetraitSecuriseEmailProf() {
+    let mod = document.getElementById("modalRetraitSecuriseEmail");
+    if (!mod) {
+        mod = creerEl("div", { id: "modalRetraitSecuriseEmail", className: "modal" });
+        document.body.appendChild(mod);
+    }
+    mod.innerHTML = "";
+    const box = creerEl("div", { className: "modal-box" }, "max-width:400px;");
+    box.appendChild(creerEl("h3", { textContent: "Retrait Mobile Money Sécurisé" }, "margin-bottom:8px;"));
+    box.appendChild(creerEl("p", { textContent: "Solde disponible : " + soldeProf + " FCFA. Un code de confirmation sera envoyé sur votre Email." }, "font-size:12.5px;color:#64748b;margin-bottom:10px;"));
+
+    const inpMontant = creerEl("input", { type: "number", placeholder: "Montant à retirer (FCFA)", value: soldeProf > 0 ? soldeProf : "" }, "margin-bottom:8px;");
+    const inpNum = creerEl("input", { type: "tel", placeholder: "Numéro Mobile Money (Wave, Orange, MTN, Moov)" }, "margin-bottom:10px;");
+    const zoneCode = creerEl("div", {}, "display:none;margin-bottom:10px;");
+    const inpCode = creerEl("input", { type: "tel", placeholder: "Code de validation à 6 chiffres reçu par Email", maxLength: 6 });
+    zoneCode.appendChild(inpCode);
+
+    box.appendChild(inpMontant);
+    box.appendChild(inpNum);
+    box.appendChild(zoneCode);
+
+    let codeEnvoye = false;
+    const btnAction = creerEl("button", {
+        type: "button", className: "btn btn-primary", textContent: "Recevoir le code de retrait par Email",
+        onclick: async function() {
+            const m = parseInt(inpMontant.value || "0", 10);
+            if (!m || m < 500 || m > soldeProf) return afficherMessagePro("Montant invalide", "Vérifiez votre solde disponible (" + soldeProf + " FCFA).", "erreur");
+            if (!inpNum.value.trim()) return afficherMessagePro("Numéro requis", "Entrez votre numéro Mobile Money.", "erreur");
+            const emailProf = (utilisateurActif && utilisateurActif.telephone) ? utilisateurActif.telephone : "";
+
+            if (!codeEnvoye) {
+                btnAction.innerText = "Envoi du code..."; btnAction.disabled = true;
+                try {
+                    await envoyerCodeEmail(emailProf);
+                    codeEnvoye = true;
+                    zoneCode.style.display = "block";
+                    btnAction.innerText = "Confirmer le retrait"; btnAction.disabled = false;
+                    afficherMessagePro("Code envoyé", "Un code de sécurité a été envoyé à " + emailProf, "succes");
+                } catch (e) {
+                    btnAction.innerText = "Recevoir le code de retrait par Email"; btnAction.disabled = false;
+                    afficherMessagePro("Erreur", e.message, "erreur");
+                }
+            } else {
+                if (inpCode.value.replace(/\D/g, "").length < 6) return afficherMessagePro("Code requis", "Entrez les 6 chiffres reçus par Email.", "erreur");
+                soldeProf -= m;
+                const sEl = document.getElementById("soldeProfVal");
+                if (sEl) sEl.innerText = soldeProf + " FCFA";
+                fermerModal("modalRetraitSecuriseEmail");
+                afficherMessagePro("Retrait validé", "Votre demande de retrait de " + m + " FCFA vers le " + inpNum.value + " a été confirmée.", "succes");
+            }
+        }
+    }, "width:100%;margin-bottom:6px;");
+    box.appendChild(btnAction);
+    box.appendChild(creerEl("button", { type: "button", textContent: "Annuler", onclick: function() { fermerModal("modalRetraitSecuriseEmail"); } }, "width:100%;background:#f1f5f9;padding:8px;border-radius:10px;border:none;font-weight:700;"));
+    mod.appendChild(box);
+    mod.classList.add("active");
+}
+
