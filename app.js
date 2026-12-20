@@ -2233,3 +2233,217 @@ function ouvrirRetraitSecuriseEmailProf() {
     mod.classList.add("active");
 }
 
+
+
+/* ==========================================================================
+   CORRECTIF FINAL 1/2 : REMBOURSEMENT 50% (1-2★), HORS LIGNE, COURS & HISTORIQUE
+   ========================================================================== */
+function enregistrerTransactionHist(libelle, montantTxt) {
+    const email = (utilisateurActif && utilisateurActif.telephone) ? utilisateurActif.telephone : "eleve";
+    const hist = JSON.parse(localStorage.getItem("edusavoir_hist_" + email) || "[]");
+    hist.unshift({ titre: libelle, montant: montantTxt, date: new Date().toLocaleDateString("fr-FR") });
+    localStorage.setItem("edusavoir_hist_" + email, JSON.stringify(hist));
+}
+
+// 1. Règle financière exacte : 1 ou 2 étoiles = 50% remboursés immédiatement à l'élève
+ouvrirEvaluation5Etoiles = function(prix, nomProf) {
+    let mod = document.getElementById("modalEval5Etoiles");
+    if (!mod) {
+        mod = creerEl("div", { id: "modalEval5Etoiles", className: "modal" });
+        document.body.appendChild(mod);
+    }
+    mod.innerHTML = "";
+    noteEtoileChoisie = 5;
+    const box = creerEl("div", { className: "modal-box" }, "max-width:400px;text-align:center;");
+    box.appendChild(creerEl("h3", { textContent: "Évaluez votre séance avec " + nomProf }, "margin-bottom:8px;"));
+
+    const starsRow = creerEl("div", {}, "display:flex;gap:8px;justify-content:center;margin:10px 0;");
+    for (let i = 1; i <= 5; i++) {
+        (function(val) {
+            const s = creerEl("button", {
+                type: "button", className: "star-item", textContent: "★",
+                onclick: function() {
+                    noteEtoileChoisie = val;
+                    document.querySelectorAll(".star-item").forEach(function(el, idx) { el.style.color = idx < val ? "#f59e0b" : "#cbd5e1"; });
+                }
+            }, "font-size:34px;background:none;border:none;color:#f59e0b;cursor:pointer;");
+            starsRow.appendChild(s);
+        })(i);
+    }
+    box.appendChild(starsRow);
+    box.appendChild(creerEl("input", { type: "text", placeholder: "Votre avis public sur le professeur..." }, "margin-bottom:12px;"));
+    box.appendChild(creerEl("button", {
+        type: "button", className: "btn btn-primary", textContent: "Confirmer ma note",
+        onclick: function() {
+            fermerModal("modalEval5Etoiles");
+            if (noteEtoileChoisie <= 2) {
+                const remboursement = Math.round(prix * 0.50);
+                soldeEleve += remboursement;
+                const topS = document.getElementById("topSoldeEleve");
+                if (topS) topS.innerText = soldeEleve;
+                enregistrerTransactionHist("Remboursement 50% (" + nomProf + ")", "+" + remboursement);
+                afficherMessagePro("Note enregistrée (" + noteEtoileChoisie + "/5 ★)", "Suite à votre note, 50% du montant (+" + remboursement + " FCFA) ont été remboursés sur votre solde.", "info");
+            } else {
+                afficherMessagePro("Évaluation enregistrée", "Montant payé : " + prix + " FCFA\nNote attribuée : " + noteEtoileChoisie + "/5 étoiles", "succes");
+            }
+        }
+    }, "width:100%;"));
+    mod.appendChild(box);
+    mod.classList.add("active");
+};
+
+// 2. Avertissement si le prof est Hors Ligne + Cours Privé Plein Écran avec Logo & boutons bas accessibles
+const refOuvrirCours = ouvrirEspaceCoursPrive;
+ouvrirEspaceCoursPrive = function(prof) {
+    if (!prof.enLigne) {
+        let mod = document.getElementById("modalWarnHorsLigne");
+        if (!mod) {
+            mod = creerEl("div", { id: "modalWarnHorsLigne", className: "modal" });
+            document.body.appendChild(mod);
+        }
+        mod.innerHTML = "";
+        const box = creerEl("div", { className: "modal-box" }, "max-width:390px;text-align:center;");
+        box.appendChild(creerEl("h3", { textContent: prof.nom + " est hors ligne" }, "color:#f59e0b;margin-bottom:8px;"));
+        box.appendChild(creerEl("p", { textContent: "Ce professeur n'est pas connecté actuellement (appel vidéo indisponible). Souhaitez-vous quand même payer " + prof.tarif + " FCFA pour lire son cours écrit et lui laisser un message ?" }, "font-size:13px;color:#475569;margin-bottom:16px;"));
+        const rowB = creerEl("div", {}, "display:flex;gap:8px;");
+        rowB.appendChild(creerEl("button", { type: "button", className: "btn btn-outline", textContent: "Annuler", onclick: function() { fermerModal("modalWarnHorsLigne"); } }, "flex:1;"));
+        rowB.appendChild(creerEl("button", { type: "button", className: "btn btn-primary", textContent: "Continuer (" + prof.tarif + " F)", onclick: function() { fermerModal("modalWarnHorsLigne"); lancerLectureCoursPrive(prof); } }, "flex:1;"));
+        box.appendChild(rowB);
+        mod.appendChild(box);
+        mod.classList.add("active");
+        return;
+    }
+    lancerLectureCoursPrive(prof);
+};
+
+function lancerLectureCoursPrive(prof) {
+    if (soldeEleve < prof.tarif) {
+        return afficherMessagePro("Solde insuffisant (" + soldeEleve + " FCFA)", "Ce cours privé coûte " + prof.tarif + " FCFA. Rechargez votre compte pour y accéder.", "erreur");
+    }
+    soldeEleve -= prof.tarif;
+    const topSolde = document.getElementById("topSoldeEleve");
+    if (topSolde) topSolde.innerText = soldeEleve;
+    enregistrerTransactionHist("Cours Privé : " + prof.specialite + " (" + prof.nom + ")", "-" + prof.tarif);
+
+    const gainProf = Math.round(prof.tarif * 0.80);
+    const gainsSauves = JSON.parse(localStorage.getItem("edusavoir_gains_profs") || "{}");
+    gainsSauves[prof.nom] = (gainsSauves[prof.nom] || 0) + gainProf;
+    localStorage.setItem("edusavoir_gains_profs", JSON.stringify(gainsSauves));
+
+    let sec = document.getElementById("ecranCoursPriveDetail");
+    if (!sec) {
+        sec = creerEl("section", { id: "ecranCoursPriveDetail", className: "screen" });
+        document.body.appendChild(sec);
+    }
+    sec.innerHTML = "";
+    sec.style.cssText = "position:fixed;inset:0;width:100vw;height:100dvh;background:#ffffff;z-index:99993;display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box;";
+
+    // En-tête fixe avec Logo EduSavoir CI
+    const top = creerEl("div", {}, "flex-shrink:0;display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid #e2e8f0;background:#ffffff;");
+    top.appendChild(creerEl("button", {
+        type: "button", className: "btn btn-outline", textContent: "← Retour",
+        onclick: function() { allerEcran("ecranOfficiel"); ouvrirEvaluation5Etoiles(prof.tarif, prof.nom); }
+    }, "padding:6px 12px;font-size:12px;"));
+    const logoMini = creerEl("div", {}, "display:flex;align-items:center;gap:6px;font-weight:900;font-size:14px;color:#0f172a;");
+    logoMini.innerHTML = '<svg width="24" height="24" viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="10" fill="#4f46e5"/><path d="M20 9L7 15.5L20 22L33 15.5L20 9Z" fill="#facc15"/></svg><span>EduSavoir CI</span>';
+    top.appendChild(logoMini);
+    sec.appendChild(top);
+
+    // Zone centrale scrollable avec padding bas suffisant pour ne jamais être masquée
+    const corps = creerEl("div", {}, "flex:1 1 auto;overflow-y:auto;padding:16px 18px 100px 18px;font-family:Georgia,serif;font-size:15px;line-height:1.75;color:#0f172a;white-space:pre-line;");
+    corps.textContent = prof.nom + " • " + prof.specialite + "\n\n" + prof.resume + "\n\nIII. SCHÉMA & MÉTHODE OFFICIELLE\n[Données] ===> [Propriété du cours] ===> [Résultat]\n\nIV. EXERCICE D'APPLICATION CORRIGÉ\nÉnoncé et résolution détaillée étape par étape.";
+    sec.appendChild(corps);
+
+    // Barre basse fixe avec les 2 boutons ronds toujours accessibles
+    const dock = creerEl("div", {}, "position:fixed;bottom:0;left:0;right:0;height:76px;background:rgba(255,255,255,0.96);border-top:1px solid #e2e8f0;display:flex;justify-content:center;align-items:center;gap:28px;z-index:99994;");
+    const btnChat = creerEl("button", { type: "button", onclick: function() { ouvrirChatPriveProf(prof); } }, "width:54px;height:54px;border-radius:50%;background:#4f46e5;color:#fff;border:none;box-shadow:0 6px 16px rgba(79,70,229,0.35);display:flex;align-items:center;justify-content:center;cursor:pointer;");
+    btnChat.innerHTML = SVG_ICONS.chat;
+    const btnAppel = creerEl("button", {
+        type: "button",
+        onclick: function() {
+            if (!prof.enLigne) return afficherMessagePro("Professeur hors ligne", prof.nom + " est hors ligne.", "info");
+            ouvrirSalleLivePro("Appel Privé : " + prof.specialite, prof.nom, prof.tarif, 2, false);
+        }
+    }, "width:54px;height:54px;border-radius:50%;background:#10b981;color:#fff;border:none;box-shadow:0 6px 16px rgba(16,185,129,0.35);display:flex;align-items:center;justify-content:center;cursor:pointer;");
+    btnAppel.innerHTML = SVG_ICONS.video;
+    dock.appendChild(btnChat);
+    dock.appendChild(btnAppel);
+    sec.appendChild(dock);
+
+    allerEcran("ecranCoursPriveDetail");
+}
+/* ==========================================================================
+   CORRECTIF FINAL 2/2 : HISTORIQUE UNIFIÉ, RETRAIT SOLDE PROF & BOUTONS PROF
+   ========================================================================== */
+const oldDepot = validerDepotEleve;
+validerDepotEleve = function() {
+    const montantEl = document.getElementById("montantDepot") || document.querySelector("#modalDepotEleve input[type='number']");
+    const montant = parseInt(montantEl ? montantEl.value : "2000", 10);
+    oldDepot();
+    if (montant && montant >= 500) {
+        enregistrerTransactionHist("Rechargement Mobile Money", "+" + montant);
+        if (utilisateurActif && utilisateurActif.role !== "eleve") {
+            soldeProf = (soldeProf || 0) + montant;
+            const topS = document.getElementById("topSoldeEleve");
+            if (topS) topS.innerText = soldeProf;
+            const sEl = document.getElementById("soldeProfVal");
+            if (sEl) sEl.innerText = soldeProf + " FCFA";
+        }
+    }
+};
+confirmerDepotEleve = validerDepotEleve;
+
+// Branchement complet du Dashboard Professeur : Solde interne = Retrait, Solde haut = Dépôt, Historique & Tous boutons actifs
+const oldSess2 = ouvrirSessionExacte;
+ouvrirSessionExacte = function(u) {
+    oldSess2(u);
+    if (u && u.role !== "eleve") {
+        // 1. Solde dans le Dashboard Professeur = RETRAIT sécurisé par code Email
+        const soldeEl = document.getElementById("soldeProfVal");
+        if (soldeEl) {
+            soldeEl.innerText = soldeProf + " FCFA";
+            soldeEl.style.cursor = "pointer";
+            soldeEl.title = "Touchez pour retirer vos gains";
+            soldeEl.onclick = ouvrirRetraitSecuriseEmailProf;
+        }
+
+        // 2. Tous les boutons du Dashboard Professeur réparés
+        const dash = document.getElementById("ecranDashboardProf");
+        if (dash) {
+            dash.querySelectorAll("button").forEach(function(btn) {
+                const t = (btn.textContent || "").toLowerCase();
+                if (t.includes("live") || t.includes("direct") || t.includes("diffusion")) {
+                    btn.onclick = ouvrirConfigurationLiveProf;
+                } else if (t.includes("retrait") || t.includes("retirer")) {
+                    btn.onclick = ouvrirRetraitSecuriseEmailProf;
+                } else if (t.includes("ajouter") || t.includes("cours") || t.includes("service") || t.includes("rédiger") || t.includes("publier")) {
+                    btn.onclick = ouvrirEditeurDocumentCours;
+                } else if (t.includes("profil") || t.includes("bio") || t.includes("modifier")) {
+                    btn.onclick = function() {
+                        afficherMessagePro("Profil Enseignant", "Nom : " + nomUserCourant + "\nSpécialité : " + (u.classe_filiere || "Enseignement") + "\nStatut : Vérifié & Actif", "info");
+                    };
+                }
+            });
+
+            // 3. Affichage de l'historique des transactions du Professeur
+            let zoneHistProf = document.getElementById("historiqueTransactionsProf");
+            if (!zoneHistProf) {
+                zoneHistProf = creerEl("div", { id: "historiqueTransactionsProf", className: "niche-card" }, "margin-top:14px;");
+                dash.appendChild(zoneHistProf);
+            }
+            const email = u.telephone || "";
+            const hist = JSON.parse(localStorage.getItem("edusavoir_hist_" + email) || "[]");
+            zoneHistProf.innerHTML = '<h4 style="margin:0 0 8px 0;font-size:14px;">Historique des dépôts, retraits & gains</h4>';
+            if (hist.length === 0) {
+                zoneHistProf.appendChild(creerEl("p", { textContent: "Aucune transaction enregistrée pour le moment." }, "font-size:12px;color:#64748b;margin:0;"));
+            } else {
+                hist.forEach(function(h) {
+                    const r = creerEl("div", {}, "display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #f1f5f9;font-size:12.5px;");
+                    r.appendChild(creerEl("span", { textContent: h.titre + " (" + h.date + ")" }));
+                    r.appendChild(creerEl("strong", { textContent: h.montant + " F" }, "color:#4f46e5;"));
+                    zoneHistProf.appendChild(r);
+                });
+            }
+        }
+    }
+};
