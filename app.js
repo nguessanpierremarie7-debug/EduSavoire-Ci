@@ -2447,3 +2447,295 @@ ouvrirSessionExacte = function(u) {
         }
     }
 };
+
+
+/* ==========================================================================
+   CORRECTIF GLOBAL 1/3 : LOGO PARTOUT, BIENVENUE CONFETTIS & TEXTES PRO OTP
+   ========================================================================== */
+const LOGO_EDUSAVOIR_HTML = '<span style="display:inline-flex;align-items:center;gap:8px;"><svg width="32" height="32" viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="10" fill="#4f46e5"/><path d="M20 9L7 15.5L20 22L33 15.5L20 9Z" fill="#facc15"/><path d="M11 19.5V26.5C11 28.5 15 31 20 31C25 31 29 28.5 29 26.5V19.5" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/></svg><span style="font-weight:900;font-size:17px;letter-spacing:-0.3px;">Edu<span style="color:#4f46e5;">Savoir</span> CI</span></span>';
+
+(function() {
+    const stConf = document.createElement("style");
+    stConf.textContent = "@keyframes confettiFall { 0% { transform: translateY(-20px) rotate(0deg); opacity: 1; } 100% { transform: translateY(100vh) rotate(720deg); opacity: 0; } } .confetti-piece { position: fixed; top: -15px; width: 9px; height: 14px; border-radius: 2px; z-index: 99999; pointer-events: none; animation: confettiFall 2.8s linear forwards; }";
+    document.head.appendChild(stConf);
+
+    // Injecte le logo officiel dans l'en-tête principal et l'écran de bienvenue
+    const logoHeader = document.getElementById("secretLogo") || document.querySelector("header div");
+    if (logoHeader) logoHeader.innerHTML = LOGO_EDUSAVOIR_HTML;
+    const titreAccueil = document.querySelector("#ecranBienvenue h1");
+    if (titreAccueil && !document.getElementById("logoAccueilTop")) {
+        const wrapL = creerEl("div", { id: "logoAccueilTop" }, "margin-bottom:12px;display:flex;justify-content:center;");
+        wrapL.innerHTML = LOGO_EDUSAVOIR_HTML;
+        titreAccueil.parentNode.insertBefore(wrapL, titreAccueil);
+    }
+})();
+
+// Page de Bienvenue chaleureuse avec confettis (toucher n'importe où sur l'écran pour continuer)
+ouvrirPageBienvenueValidee = function(donneesUser) {
+    let sec = document.getElementById("ecranBienvenueValidee");
+    if (!sec) {
+        sec = creerEl("section", { id: "ecranBienvenueValidee", className: "screen" });
+        document.body.appendChild(sec);
+    }
+    sec.innerHTML = "";
+    sec.style.cssText = "position:fixed;inset:0;width:100vw;height:100dvh;background:linear-gradient(160deg,#ffffff 0%,#eef2ff 55%,#fef9c3 100%);z-index:99999;padding:28px 22px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;cursor:pointer;";
+
+    const logoTop = creerEl("div", {}, "margin-bottom:18px;");
+    logoTop.innerHTML = LOGO_EDUSAVOIR_HTML;
+    sec.appendChild(logoTop);
+
+    sec.appendChild(creerEl("div", { textContent: "FÉLICITATIONS & BIENVENUE" }, "font-size:11.5px;font-weight:900;letter-spacing:1.2px;color:#059669;margin-bottom:8px;"));
+    sec.appendChild(creerEl("h1", { textContent: "Heureux de vous accueillir, " + (donneesUser.prenom || "") + " !" }, "font-size:25px;font-weight:900;color:#0f172a;margin:0 0 12px 0;line-height:1.25;"));
+    sec.appendChild(creerEl("p", {
+        textContent: "Votre compte EduSavoir CI est officiellement activé. Préparez-vous à vivre une expérience d'apprentissage moderne, interactive et d'excellence en Côte d'Ivoire."
+    }, "font-size:14.5px;color:#334155;max-width:410px;line-height:1.65;margin:0 0 28px 0;"));
+
+    sec.appendChild(creerEl("div", { textContent: "Touchez n'importe où sur l'écran pour entrer →" }, "font-size:13px;font-weight:800;color:#4f46e5;padding:10px 18px;border-radius:999px;background:rgba(79,70,229,0.08);"));
+
+    // Pluie de confettis animés
+    const couleurs = new Array("#4f46e5", "#facc15", "#10b981", "#ef4444", "#3b82f6", "#ec4899");
+    for (let i = 0; i < 45; i++) {
+        const c = creerEl("div", { className: "confetti-piece" }, "left:" + Math.round(Math.random() * 100) + "vw;background:" + couleurs[i % couleurs.length] + ";animation-delay:" + (Math.random() * 1.2).toFixed(2) + "s;");
+        document.body.appendChild(c);
+        setTimeout(function() { if (c.parentNode) c.remove(); }, 4200);
+    }
+
+    sec.onclick = function() {
+        sec.onclick = null;
+        ouvrirSessionExacte(donneesUser);
+    };
+    allerEcran("ecranBienvenueValidee");
+};
+
+// Textes professionnels + Avertissement de sécurité sur la validation OTP (Inscription)
+const oldRendreOTP = rendreBloc6CasesOTP;
+rendreBloc6CasesOTP = function(conteneur, emailCible, onValiderCode) {
+    oldRendreOTP(conteneur, emailCible, onValiderCode);
+    const h3 = conteneur.querySelector("h3");
+    if (h3) h3.textContent = "Activation sécurisée de votre compte";
+    const p = conteneur.querySelector("p");
+    if (p) p.textContent = "Pour finaliser votre inscription sur EduSavoir CI, veuillez saisir le code confidentiel à 6 chiffres envoyé à " + emailCible + ".";
+
+    const warn = creerEl("div", {}, "margin-top:16px;padding:10px 12px;border-radius:10px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:11.5px;line-height:1.45;text-align:center;");
+    warn.textContent = "Avertissement de sécurité : Ne partagez jamais ce code de vérification avec qui que ce soit. L'équipe EduSavoir CI ne vous le demandera jamais.";
+    conteneur.appendChild(warn);
+};
+/* ==========================================================================
+   CORRECTIF GLOBAL 2/3 : LIVE SUPABASE, CHAT LIVE VISIBLE & FIN LIVE PROF
+   ========================================================================== */
+ouvrirConfigurationLiveProf = function() {
+    let mod = document.getElementById("modalConfigLiveProf");
+    if (!mod) {
+        mod = creerEl("div", { id: "modalConfigLiveProf", className: "modal" });
+        document.body.appendChild(mod);
+    }
+    mod.innerHTML = "";
+    const box = creerEl("div", { className: "modal-box" }, "max-width:410px;");
+    box.appendChild(creerEl("h3", { textContent: "Démarrer un Cours en Direct (Live)" }, "margin-bottom:10px;"));
+    const inpTitre = creerEl("input", { type: "text", placeholder: "Titre du Live (ex: Fonctions Terminale D)" }, "margin-bottom:8px;");
+    const inpClasse = creerEl("input", { type: "text", placeholder: "Classe ciblée (ex: Terminale D, 3ème)" }, "margin-bottom:8px;");
+    const inpPrix = creerEl("input", { type: "number", placeholder: "Tarif d'entrée en FCFA (ex: 1000)", value: "1000" }, "margin-bottom:12px;");
+    box.appendChild(inpTitre);
+    box.appendChild(inpClasse);
+    box.appendChild(inpPrix);
+
+    const btnGo = creerEl("button", {
+        type: "button", className: "btn btn-primary", textContent: "Lancer le Live maintenant",
+        onclick: async function() {
+            const t = inpTitre.value.trim() || "Cours en Direct";
+            const cl = inpClasse.value.trim() || "Toutes classes";
+            const p = parseInt(inpPrix.value || "1000", 10);
+            btnGo.innerText = "Enregistrement du Live..."; btnGo.disabled = true;
+
+            const payloadLive = {
+                prof_nom: nomUserCourant || "Professeur CI",
+                titre: t,
+                matiere: (utilisateurActif && utilisateurActif.classe_filiere) ? utilisateurActif.classe_filiere : "Général",
+                classe: cl,
+                prix: p,
+                en_ligne: true
+            };
+            await sauvegarderDB("lives", payloadLive);
+
+            listeLives.unshift({ id: Date.now(), titre: t, matiere: payloadLive.matiere, classe: cl, prof: payloadLive.prof_nom, prix: p, enLigne: true, vues: 1, categorie: "academique" });
+            fermerModal("modalConfigLiveProf");
+            ouvrirSalleLivePro(t, payloadLive.prof_nom, p, 1, true);
+        }
+    }, "width:100%;margin-bottom:6px;");
+    box.appendChild(btnGo);
+    box.appendChild(creerEl("button", { type: "button", textContent: "Annuler", onclick: function() { fermerModal("modalConfigLiveProf"); } }, "width:100%;background:#f1f5f9;padding:8px;border-radius:10px;border:none;font-weight:700;"));
+    mod.appendChild(box);
+    mod.classList.add("active");
+};
+
+// Correctif Chat Live visible à l'écran + Distinction Professeur vs Élève à la fermeture du Live
+const baseOuvrirSalle = ouvrirSalleLivePro;
+ouvrirSalleLivePro = function(titre, prof, prix, spectateurs, estLive) {
+    baseOuvrirSalle(titre, prof, prix, spectateurs, estLive);
+    const salle = document.getElementById("salleVideoPleinEcran");
+    if (!salle) return;
+
+    const estLeProfAnimateur = utilisateurActif && utilisateurActif.role !== "eleve" && prof === nomUserCourant;
+
+    // 1. Si c'est le Professeur qui quitte son propre Live : pas de notation ni paiement
+    salle.querySelectorAll("button").forEach(function(b) {
+        if (b.textContent === "Quitter") {
+            b.onclick = function() {
+                salle.remove();
+                if (estLeProfAnimateur) {
+                    afficherMessagePro("Diffusion terminée", "Votre cours en direct « " + titre + " » a bien été clôturé.", "info");
+                } else {
+                    ouvrirEvaluation5Etoiles(prix, prof);
+                }
+            };
+        }
+    });
+
+    // 2. Rend les messages écrits dans le chat du Live immédiatement visibles sur l'écran
+    const scene = salle.children[2];
+    const barChat = salle.children[3];
+    if (scene && barChat && estLive) {
+        let filVisible = document.getElementById("filMessagesLiveVisible");
+        if (!filVisible) {
+            filVisible = creerEl("div", { id: "filMessagesLiveVisible" }, "position:absolute;bottom:10px;left:10px;right:70px;max-height:140px;overflow-y:auto;display:flex;flex-direction:column;align-items:flex-start;gap:5px;z-index:5;");
+            scene.appendChild(filVisible);
+        }
+        const inpChat = barChat.querySelector("input");
+        const btnChat = barChat.querySelector("button");
+        if (inpChat && btnChat) {
+            btnChat.onclick = function() {
+                const txt = inpChat.value.trim();
+                if (!txt) return;
+                const msgEl = creerEl("div", { textContent: (nomUserCourant || "Participant") + " : " + txt }, "background:rgba(15,23,42,0.78);color:#ffffff;padding:6px 11px;border-radius:12px;font-size:12.5px;text-align:left;max-width:100%;word-break:break-word;");
+                filVisible.appendChild(msgEl);
+                filVisible.scrollTop = filVisible.scrollHeight;
+                inpChat.value = "";
+            };
+        }
+    }
+};
+/* ==========================================================================
+   CORRECTIF GLOBAL 3/3 : ÉDITEUR GÉANT, COURS VISIBLES, ASSISTIVE TOUCH & RETRAIT
+   ========================================================================== */
+ouvrirEditeurDocumentCours = function() {
+    let ed = document.getElementById("editeurDocumentOfficiel");
+    if (!ed) {
+        ed = creerEl("div", { id: "editeurDocumentOfficiel" });
+        document.body.appendChild(ed);
+    }
+    ed.innerHTML = "";
+    const isMobile = window.innerWidth <= 768;
+    ed.style.cssText = isMobile
+        ? "position:fixed;inset:0;width:100vw;height:100dvh;background:#ffffff;z-index:99999;display:flex;flex-direction:column;padding:12px;box-sizing:border-box;"
+        : "position:fixed;top:0;left:0;bottom:0;width:58vw;max-width:820px;height:100vh;background:#ffffff;z-index:99999;display:flex;flex-direction:column;padding:20px;box-sizing:border-box;box-shadow:14px 0 45px rgba(15,23,42,0.3);";
+
+    const head = creerEl("div", {}, "flex-shrink:0;display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #4f46e5;padding-bottom:10px;margin-bottom:10px;");
+    head.innerHTML = LOGO_EDUSAVOIR_HTML;
+    head.appendChild(creerEl("button", { type: "button", textContent: "✕ Fermer", onclick: function() { ed.remove(); } }, "background:#f1f5f9;border:none;padding:7px 12px;border-radius:10px;font-weight:800;cursor:pointer;"));
+    ed.appendChild(head);
+
+    const rowMeta = creerEl("div", {}, "flex-shrink:0;display:grid;grid-template-columns:2fr 1fr 1fr;gap:6px;margin-bottom:8px;");
+    const inpTitre = creerEl("input", { type: "text", placeholder: "Titre du cours" }, "padding:9px;border-radius:10px;border:1.5px solid #cbd5e1;");
+    const inpClasse = creerEl("input", { type: "text", placeholder: "Classe" }, "padding:9px;border-radius:10px;border:1.5px solid #cbd5e1;");
+    const inpPrix = creerEl("input", { type: "number", placeholder: "Tarif F", value: "1000" }, "padding:9px;border-radius:10px;border:1.5px solid #cbd5e1;");
+    rowMeta.appendChild(inpTitre); rowMeta.appendChild(inpClasse); rowMeta.appendChild(inpPrix);
+    ed.appendChild(rowMeta);
+
+    const boxIA = creerEl("div", {}, "flex-shrink:0;display:flex;gap:6px;margin-bottom:8px;background:#eef2ff;padding:6px;border-radius:10px;");
+    const inpPromptIA = creerEl("input", { type: "text", placeholder: "Demandez à l'IA de rédiger le cours..." }, "flex:1;margin:0;padding:8px;border-radius:8px;border:1px solid #c7d2fe;font-size:12.5px;background:#fff;");
+    boxIA.appendChild(inpPromptIA);
+    boxIA.appendChild(creerEl("button", {
+        type: "button", textContent: "Rédiger IA",
+        onclick: function() {
+            const sujet = inpPromptIA.value.trim() || inpTitre.value.trim() || "Cours Officiel";
+            feuille.value = "COURS OFFICIEL : " + sujet.toUpperCase() + "\n\nI. SITUATION D'APPRENTISSAGE\n...\n\nII. RÉSUMÉ DU COURS & SCHÉMA\n• Définition et propriétés clés.\n\nIII. EXERCICE CORRIGÉ\nÉnoncé et solution détaillée.";
+            inpPromptIA.value = "";
+        }
+    }, "background:#4f46e5;color:#fff;border:none;padding:8px 12px;border-radius:8px;font-weight:800;font-size:12px;"));
+    ed.appendChild(boxIA);
+
+    // Feuille de rédaction géante qui prend tout l'espace restant de l'écran
+    const feuille = creerEl("textarea", {
+        placeholder: "Rédigez votre cours complet ici..."
+    }, "flex:1 1 auto;min-height:360px;width:100%;box-sizing:border-box;padding:16px;font-family:Georgia,serif;font-size:15.5px;line-height:1.75;border:1.5px solid #cbd5e1;border-radius:14px;background:#ffffff;color:#0f172a;margin-bottom:10px;resize:none;");
+    ed.appendChild(feuille);
+
+    const barBas = creerEl("div", {}, "flex-shrink:0;display:flex;gap:8px;");
+    barBas.appendChild(creerEl("button", {
+        type: "button", className: "btn btn-outline", textContent: "Exporter PDF",
+        onclick: function() {
+            const w = window.open("", "_blank");
+            if (w) {
+                w.document.write("<html><body style='font-family:Georgia,serif;padding:28px;'><h2>EduSavoir CI — " + esc(inpTitre.value) + "</h2><pre style='white-space:pre-wrap;'>" + esc(feuille.value) + "</pre><script>window.print();</script></body></html>");
+                w.document.close();
+            }
+        }
+    }, "flex:1;padding:11px;font-size:12.5px;"));
+
+    const btnPub = creerEl("button", {
+        type: "button", className: "btn btn-primary", textContent: "Publier le cours",
+        onclick: async function() {
+            const tVal = inpTitre.value.trim();
+            const cVal = feuille.value.trim();
+            const pVal = parseInt(inpPrix.value || "1000", 10);
+            if (!tVal || !cVal) return afficherMessagePro("Champs requis", "Saisissez le titre et le contenu du cours.", "erreur");
+            btnPub.innerText = "Publication..."; btnPub.disabled = true;
+
+            await sauvegarderDB("cours", {
+                prof_nom: nomUserCourant || "Professeur CI",
+                titre: tVal,
+                matiere: (utilisateurActif && utilisateurActif.classe_filiere) ? utilisateurActif.classe_filiere : "Général",
+                classe: inpClasse.value.trim() || "Toutes classes",
+                prix: pVal,
+                contenu: cVal
+            });
+
+            // Ajoute immédiatement le cours publié dans la vitrine des élèves et dans le dashboard du prof
+            listeProfs.unshift({
+                id: Date.now(), nom: nomUserCourant || "Professeur CI", specialite: tVal,
+                classe: inpClasse.value.trim() || "Toutes classes", tarif: pVal, note: "5.0",
+                enLigne: true, categorie: "academique", bio: "Cours officiel publié par " + (nomUserCourant || "Professeur CI"), resume: cVal
+            });
+            ed.remove();
+            chargerCoursDuProfesseurSupabase();
+            afficherMessagePro("Cours publié", "Votre cours « " + tVal + " » est désormais visible dans votre Tableau de Bord et accessible aux élèves !", "succes");
+        }
+    }, "flex:2;padding:11px;font-size:13px;");
+    barBas.appendChild(btnPub);
+    ed.appendChild(barBas);
+};
+
+// Boutons Chat & Appel Vidéo flottants déplaçables style AssistiveTouch dans Cours Privé
+const baseLancerCoursPrive = lancerLectureCoursPrive;
+lancerLectureCoursPrive = function(prof) {
+    baseLancerCoursPrive(prof);
+    const sec = document.getElementById("ecranCoursPriveDetail");
+    if (!sec) return;
+    const dock = sec.lastChild;
+    if (dock) {
+        dock.style.cssText = "position:fixed;bottom:24px;right:18px;background:rgba(15,23,42,0.88);backdrop-filter:blur(8px);padding:8px 12px;border-radius:999px;display:flex;align-items:center;gap:12px;z-index:99995;box-shadow:0 10px 28px rgba(0,0,0,0.3);touch-action:none;cursor:grab;";
+        dock.addEventListener("touchmove", function(e) {
+            const t = e.touches.item(0);
+            if (t) {
+                dock.style.left = Math.max(8, Math.min(window.innerWidth - 140, t.clientX - 65)) + "px";
+                dock.style.top = Math.max(60, Math.min(window.innerHeight - 80, t.clientY - 30)) + "px";
+                dock.style.right = "auto";
+                dock.style.bottom = "auto";
+            }
+        }, { passive: true });
+    }
+};
+
+// Message professionnel distinct + avertissement de sécurité pour le Retrait Mobile Money
+const baseRetraitProf = ouvrirRetraitSecuriseEmailProf;
+ouvrirRetraitSecuriseEmailProf = function() {
+    baseRetraitProf();
+    const box = document.querySelector("#modalRetraitSecuriseEmail .modal-box");
+    if (box) {
+        const p = box.querySelector("p");
+        if (p) p.textContent = "Autorisation de retrait sécurisé : un code unique de confirmation de transfert va être envoyé sur votre adresse Email.";
+        const warnR = creerEl("div", {}, "margin-top:10px;padding:8px 10px;border-radius:8px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:11px;text-align:center;");
+        warnR.textContent = "Sécurité financière : Ne communiquez jamais votre code de retrait par téléphone ou message à un tiers.";
+        box.appendChild(warnR);
+    }
+};
