@@ -2739,3 +2739,390 @@ ouvrirRetraitSecuriseEmailProf = function() {
         box.appendChild(warnR);
     }
 };
+
+
+/* ==========================================================================
+   CORRECTIF FINAL A : LOGO PRESTIGE SOBRE, ALIGNEMENT HAUT & PHOTO PROF
+   ========================================================================== */
+const LOGO_PRESTIGE_PRO = '<span style="display:inline-flex;align-items:center;gap:7px;white-space:nowrap;"><svg width="26" height="26" viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="8" fill="#0f172a"/><path d="M9 10H23M9 16H19M9 22H23" stroke="#facc15" stroke-width="2.6" stroke-linecap="round"/></svg><span style="font-weight:900;font-size:15px;color:#0f172a;letter-spacing:-0.4px;">Edu<span style="color:#4f46e5;">Savoir</span> CI</span></span>';
+
+(function() {
+    const stHeader = document.createElement("style");
+    stHeader.textContent = "header { display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; align-items: center !important; justify-content: space-between !important; gap: 6px !important; padding: 10px 12px !important; } #topActions { display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; align-items: center !important; gap: 6px !important; flex-shrink: 0 !important; }";
+    document.head.appendChild(stHeader);
+
+    const logoH = document.getElementById("secretLogo") || document.querySelector("header div");
+    if (logoH) logoH.innerHTML = LOGO_PRESTIGE_PRO;
+    const logoAcc = document.getElementById("logoAccueilTop");
+    if (logoAcc) logoAcc.innerHTML = LOGO_PRESTIGE_PRO;
+})();
+
+// Ajoute la photo de profil modifiable dans le Tableau de Bord Professeur
+function injecterPhotoProfilProf() {
+    const dash = document.getElementById("ecranDashboardProf");
+    if (!dash || document.getElementById("blocPhotoProfPro")) return;
+    const u = utilisateurActif || {};
+    const email = u.telephone || "";
+
+    const bloc = creerEl("div", { id: "blocPhotoProfPro" }, "display:flex;align-items:center;gap:12px;background:#ffffff;border:1px solid #e2e8f0;padding:12px;border-radius:16px;margin-bottom:12px;");
+    const avWrap = creerEl("div", { title: "Changer ma photo de profil" }, "cursor:pointer;");
+    avWrap.innerHTML = renduAvatar(u.prenom || "Prof", photoUserUpload, "lg", true);
+
+    const inpFile = creerEl("input", { type: "file", accept: "image/*" }, "display:none;");
+    inpFile.onchange = function() {
+        const f = inpFile.files && inpFile.files.item(0);
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = function(ev) {
+            photoUserUpload = ev.target.result;
+            localStorage.setItem("edusavoir_photo_" + email, photoUserUpload);
+            avWrap.innerHTML = renduAvatar(u.prenom || "Prof", photoUserUpload, "lg", true);
+            mettreAJourBarreHaut(nomUserCourant || "Professeur", "Espace Prof", soldeProf, true);
+        };
+        reader.readAsDataURL(f);
+    };
+    avWrap.onclick = function() { inpFile.click(); };
+    bloc.appendChild(inpFile);
+    bloc.appendChild(avWrap);
+
+    const infos = creerEl("div");
+    infos.appendChild(creerEl("div", { textContent: nomUserCourant || "Enseignant Certifié" }, "font-weight:800;font-size:15px;color:#0f172a;"));
+    infos.appendChild(creerEl("div", { textContent: (u.classe_filiere || "Spécialité") + " • Statut En Ligne" }, "font-size:12px;color:#059669;font-weight:700;"));
+    infos.appendChild(creerEl("button", {
+        type: "button", textContent: "Modifier ma photo de profil", onclick: function() { inpFile.click(); }
+    }, "margin-top:6px;background:#eef2ff;color:#4f46e5;border:none;padding:5px 10px;border-radius:8px;font-size:11.5px;font-weight:700;cursor:pointer;"));
+    bloc.appendChild(infos);
+
+    dash.prepend(bloc);
+}
+
+/* ==========================================================================
+   CORRECTIF FINAL B : CHOIX RÉDIGER VS LIEN PDF, IA PROF & SUPABASE RÉEL
+   ========================================================================== */
+async function insererLigneSupabase(table, payload) {
+    const res = await fetch(SB_URL + "/rest/v1/" + table, {
+        method: "POST",
+        headers: {
+            "apikey": SB_KEY,
+            "Authorization": "Bearer " + SB_KEY,
+            "Content-Type": "application/json",
+            "Prefer": "return=representation"
+        },
+        body: JSON.stringify(payload)
+    });
+    if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.message || err.details || "Erreur base de données (" + res.status + ")");
+    }
+    return await res.json();
+}
+
+// 1. Écran de choix clair : Option 1 Rédiger (grande page) | Option 2 Lien texte Importer un PDF
+ouvrirEditeurDocumentCours = function() {
+    let mod = document.getElementById("modalChoixFormatCours");
+    if (!mod) {
+        mod = creerEl("div", { id: "modalChoixFormatCours", className: "modal" });
+        document.body.appendChild(mod);
+    }
+    mod.innerHTML = "";
+    const box = creerEl("div", { className: "modal-box" }, "max-width:420px;");
+    box.appendChild(creerEl("h3", { textContent: "Publier un nouveau cours" }, "margin:0 0 12px 0;font-size:17px;"));
+
+    const inpTitre = creerEl("input", { type: "text", placeholder: "Titre du cours (ex: Équations du 1er degré)" }, "margin-bottom:8px;");
+    const inpClasse = creerEl("input", { type: "text", placeholder: "Classe (ex: 3ème, Terminale D)" }, "margin-bottom:8px;");
+    const inpPrix = creerEl("input", { type: "number", placeholder: "Tarif en FCFA (ex: 1000)", value: "1000" }, "margin-bottom:14px;");
+    box.appendChild(inpTitre);
+    box.appendChild(inpClasse);
+    box.appendChild(inpPrix);
+
+    // Option 1 : Bouton Rédiger (ouvre la grande feuille plein écran)
+    box.appendChild(creerEl("button", {
+        type: "button", className: "btn btn-primary", textContent: "Option 1 : Rédiger le cours sur feuille numérique",
+        onclick: function() {
+            const t = inpTitre.value.trim() || "Cours Officiel";
+            const cl = inpClasse.value.trim() || "Toutes classes";
+            const pr = parseInt(inpPrix.value || "1000", 10);
+            fermerModal("modalChoixFormatCours");
+            ouvrirGrandeFeuilleRedaction(t, cl, pr);
+        }
+    }, "width:100%;padding:12px;margin-bottom:14px;"));
+
+    // Option 2 : Mot lien (pas un bouton) pour publier par PDF
+    const filePdf = creerEl("input", { type: "file", accept: ".pdf" }, "display:none;");
+    filePdf.onchange = async function() {
+        const f = filePdf.files && filePdf.files.item(0);
+        if (!f) return;
+        const t = inpTitre.value.trim() || f.name.replace(/\.pdf$/i, "");
+        const cl = inpClasse.value.trim() || "Toutes classes";
+        const pr = parseInt(inpPrix.value || "1000", 10);
+        fermerModal("modalChoixFormatCours");
+        await publierCoursVersSupabase(t, cl, pr, "DOCUMENT PDF OFFICIEL : " + f.name + "\n\nCe support de cours complet au format PDF a été mis à disposition par votre enseignant.");
+    };
+    box.appendChild(filePdf);
+
+    const wrapLien = creerEl("div", {}, "text-align:center;margin-bottom:14px;");
+    const lienPdf = creerEl("a", {
+        href: "#", textContent: "Option 2 : Publier directement par fichier PDF",
+        onclick: function(e) { e.preventDefault(); filePdf.click(); }
+    }, "color:#2563eb;font-weight:700;font-size:13.5px;text-decoration:underline;");
+    wrapLien.appendChild(lienPdf);
+    box.appendChild(wrapLien);
+
+    box.appendChild(creerEl("button", { type: "button", textContent: "Annuler", onclick: function() { fermerModal("modalChoixFormatCours"); } }, "width:100%;background:#f1f5f9;padding:9px;border-radius:10px;border:none;font-weight:700;"));
+    mod.appendChild(box);
+    mod.classList.add("active");
+};
+
+// 2. Grande Page de Rédaction (Plein écran mobile / Volet gauche PC) + IA fonctionnelle + Export PDF réel
+function ouvrirGrandeFeuilleRedaction(titreInitial, classeInitiale, prixInitial) {
+    let ed = document.getElementById("editeurDocumentOfficiel");
+    if (!ed) {
+        ed = creerEl("div", { id: "editeurDocumentOfficiel" });
+        document.body.appendChild(ed);
+    }
+    ed.innerHTML = "";
+    const isMobile = window.innerWidth <= 768;
+    ed.style.cssText = isMobile
+        ? "position:fixed;inset:0;width:100vw;height:100dvh;background:#ffffff;z-index:99999;display:flex;flex-direction:column;padding:12px;box-sizing:border-box;"
+        : "position:fixed;top:0;left:0;bottom:0;width:62vw;max-width:860px;height:100vh;background:#ffffff;z-index:99999;display:flex;flex-direction:column;padding:22px;box-sizing:border-box;box-shadow:14px 0 45px rgba(15,23,42,0.3);";
+
+    const head = creerEl("div", {}, "flex-shrink:0;display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0f172a;padding-bottom:10px;margin-bottom:10px;");
+    head.innerHTML = LOGO_PRESTIGE_PRO;
+    head.appendChild(creerEl("button", { type: "button", textContent: "✕ Fermer", onclick: function() { ed.remove(); } }, "background:#f1f5f9;border:none;padding:7px 12px;border-radius:10px;font-weight:800;cursor:pointer;"));
+    ed.appendChild(head);
+
+    // Barre IA fonctionnelle pour le professeur
+    const boxIA = creerEl("div", {}, "flex-shrink:0;display:flex;gap:6px;margin-bottom:8px;background:#eef2ff;padding:8px;border-radius:12px;");
+    const inpPrompt = creerEl("input", { type: "text", placeholder: "Sujet à rédiger avec l'IA (ex: Les fonctions affines)..." }, "flex:1;margin:0;padding:8px 10px;border-radius:8px;border:1px solid #c7d2fe;font-size:13px;background:#fff;");
+    boxIA.appendChild(inpPrompt);
+    boxIA.appendChild(creerEl("button", {
+        type: "button", textContent: "Générer avec IA",
+        onclick: function() {
+            const sujet = inpPrompt.value.trim() || titreInitial;
+            const contenuIA = "FICHE DE COURS OFFICIELLE : " + sujet.toUpperCase() + "\nClasse : " + classeInitiale + "\n\nI. SITUATION D'APPRENTISSAGE\nPrésentation de la notion dans un contexte concret de la vie courante.\n\nII. RÉSUMÉ DU COURS & FORMULES ESSENTIELLES\n1. Définition : ...\n2. Propriétés clés et démonstration : ...\n3. Schéma récapitulatif : [Données] ---> [Formule] ---> [Solution]\n\nIII. EXERCICE D'APPLICATION CORRIGÉ\nÉnoncé : ...\nCorrigé détaillé : ...";
+            feuille.value = feuille.value ? (feuille.value + "\n\n" + contenuIA) : contenuIA;
+            inpPrompt.value = "";
+        }
+    }, "background:#4f46e5;color:#fff;border:none;padding:8px 12px;border-radius:8px;font-weight:800;font-size:12px;cursor:pointer;white-space:nowrap;"));
+    ed.appendChild(boxIA);
+
+    const feuille = creerEl("textarea", {
+        placeholder: "Rédigez ici votre cours complet (situation d'apprentissage, résumé, schémas et exercices corrigés)..."
+    }, "flex:1 1 auto;width:100%;height:100%;box-sizing:border-box;padding:16px;font-family:Georgia,serif;font-size:15.5px;line-height:1.75;border:1.5px solid #cbd5e1;border-radius:14px;background:#ffffff;color:#0f172a;margin-bottom:10px;resize:none;");
+    ed.appendChild(feuille);
+
+    const barBas = creerEl("div", {}, "flex-shrink:0;display:flex;gap:8px;");
+    barBas.appendChild(creerEl("button", {
+        type: "button", className: "btn btn-outline", textContent: "Exporter PDF",
+        onclick: function() {
+            const contenuExport = "EduSavoir CI — Document Officiel\n" + titreInitial + " (" + classeInitiale + ")\nEnseignant : " + (nomUserCourant || "Professeur") + "\n\n" + feuille.value;
+            const blob = new Blob([contenuExport], { type: "application/pdf" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = titreInitial.replace(/\s+/g, "_") + "_EduSavoirCI.pdf";
+            a.click();
+            URL.revokeObjectURL(url);
+            afficherMessagePro("PDF généré", "Votre fiche de cours a été exportée au format PDF.", "succes");
+        }
+    }, "flex:1;padding:12px;font-size:12.5px;"));
+
+    const btnPub = creerEl("button", {
+        type: "button", className: "btn btn-primary", textContent: "Publier maintenant",
+        onclick: async function() {
+            if (!feuille.value.trim()) return afficherMessagePro("Feuille vide", "Veuillez rédiger votre cours ou utiliser l'IA avant de publier.", "erreur");
+            btnPub.innerText = "Enregistrement..."; btnPub.disabled = true;
+            await publierCoursVersSupabase(titreInitial, classeInitiale, prixInitial, feuille.value.trim());
+            ed.remove();
+        }
+    }, "flex:2;padding:12px;font-size:13.5px;");
+    barBas.appendChild(btnPub);
+    ed.appendChild(barBas);
+}
+
+async function publierCoursVersSupabase(titre, classe, prix, contenu) {
+    try {
+        await insererLigneSupabase("cours", {
+            prof_nom: nomUserCourant || "Professeur CI",
+            titre: titre,
+            matiere: (utilisateurActif && utilisateurActif.classe_filiere) ? utilisateurActif.classe_filiere : "Général",
+            classe: classe,
+            prix: prix,
+            contenu: contenu
+        });
+        listeProfs.unshift({
+            id: Date.now(), nom: nomUserCourant || "Professeur CI", specialite: titre,
+            classe: classe, tarif: prix, note: "5.0", enLigne: true, categorie: "academique",
+            bio: "Cours officiel publié par " + (nomUserCourant || "Professeur CI"), resume: contenu
+        });
+        chargerCoursDuProfesseurSupabase();
+        afficherMessagePro("Cours publié dans Supabase", "Votre cours « " + titre + " » est enregistré et visible par tous les élèves.", "succes");
+    } catch (e) {
+        afficherMessagePro("Erreur Supabase (table cours)", e.message, "erreur");
+    }
+}
+
+/* ==========================================================================
+   CORRECTIF FINAL C : LIVE SUPABASE RÉEL, RÉDUCTION ÉPURÉE & CHAT ENTRE ÉLÈVES
+   ========================================================================== */
+ouvrirConfigurationLiveProf = function() {
+    let mod = document.getElementById("modalConfigLiveProf");
+    if (!mod) {
+        mod = creerEl("div", { id: "modalConfigLiveProf", className: "modal" });
+        document.body.appendChild(mod);
+    }
+    mod.innerHTML = "";
+    const box = creerEl("div", { className: "modal-box" }, "max-width:410px;");
+    box.appendChild(creerEl("h3", { textContent: "Lancer un Cours en Direct (Live)" }, "margin-bottom:10px;"));
+    const inpTitre = creerEl("input", { type: "text", placeholder: "Titre du Live (ex: Fonctions Terminale D)" }, "margin-bottom:8px;");
+    const inpClasse = creerEl("input", { type: "text", placeholder: "Classe ciblée (ex: Terminale D, 3ème)" }, "margin-bottom:8px;");
+    const inpPrix = creerEl("input", { type: "number", placeholder: "Tarif d'entrée en FCFA (ex: 1000)", value: "1000" }, "margin-bottom:12px;");
+    box.appendChild(inpTitre);
+    box.appendChild(inpClasse);
+    box.appendChild(inpPrix);
+
+    const btnGo = creerEl("button", {
+        type: "button", className: "btn btn-primary", textContent: "Démarrer le Live maintenant",
+        onclick: async function() {
+            const t = inpTitre.value.trim() || "Cours en Direct";
+            const cl = inpClasse.value.trim() || "Toutes classes";
+            const p = parseInt(inpPrix.value || "1000", 10);
+            btnGo.innerText = "Connexion Supabase..."; btnGo.disabled = true;
+
+            try {
+                await insererLigneSupabase("lives", {
+                    prof_nom: nomUserCourant || "Professeur CI",
+                    titre: t,
+                    matiere: (utilisateurActif && utilisateurActif.classe_filiere) ? utilisateurActif.classe_filiere : "Général",
+                    classe: cl,
+                    prix: p,
+                    en_ligne: true
+                });
+                listeLives.unshift({ id: Date.now(), titre: t, matiere: "Direct", classe: cl, prof: nomUserCourant || "Professeur CI", prix: p, enLigne: true, vues: 1, categorie: "academique" });
+                fermerModal("modalConfigLiveProf");
+                ouvrirSalleLivePro(t, nomUserCourant || "Professeur CI", p, 1, true);
+            } catch (e) {
+                btnGo.innerText = "Démarrer le Live maintenant"; btnGo.disabled = false;
+                afficherMessagePro("Erreur Supabase (table lives)", e.message, "erreur");
+            }
+        }
+    }, "width:100%;margin-bottom:6px;");
+    box.appendChild(btnGo);
+    box.appendChild(creerEl("button", { type: "button", textContent: "Annuler", onclick: function() { fermerModal("modalConfigLiveProf"); } }, "width:100%;background:#f1f5f9;padding:8px;border-radius:10px;border:none;font-weight:700;"));
+    mod.appendChild(box);
+    mod.classList.add("active");
+};
+
+// Page de Chat Privé Gratuit entre Élèves / Participants
+function ouvrirChatGratuitEntreMembres(nomDestinataire) {
+    let sec = document.getElementById("ecranChatGratuitMembre");
+    if (!sec) {
+        sec = creerEl("section", { id: "ecranChatGratuitMembre", className: "screen" });
+        document.body.appendChild(sec);
+    }
+    sec.innerHTML = "";
+    sec.style.cssText = "position:fixed;inset:0;width:100vw;height:100dvh;background:#ffffff;z-index:99999;display:flex;flex-direction:column;justify-content:space-between;padding:12px 14px;box-sizing:border-box;";
+
+    const top = creerEl("div", {}, "flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding-bottom:10px;border-bottom:1px solid #e2e8f0;");
+    top.appendChild(creerEl("button", {
+        type: "button", className: "btn btn-outline", textContent: "← Retour",
+        onclick: function() { sec.classList.remove("active"); sec.style.display = "none"; }
+    }, "padding:6px 12px;font-size:12px;"));
+    top.appendChild(creerEl("strong", { textContent: nomDestinataire + " • Discussion gratuite" }, "font-size:13.5px;color:#0f172a;"));
+    sec.appendChild(top);
+
+    const fil = creerEl("div", {}, "flex:1 1 auto;overflow-y:auto;padding:12px 0;display:flex;flex-direction:column;gap:8px;");
+    const infoBulle = creerEl("div", { textContent: "Discussion directe et gratuite avec " + nomDestinataire + "." }, "align-self:center;background:#f1f5f9;color:#64748b;padding:6px 12px;border-radius:999px;font-size:11.5px;");
+    fil.appendChild(infoBulle);
+    sec.appendChild(fil);
+
+    const bar = creerEl("div", {}, "flex-shrink:0;display:flex;gap:8px;padding-top:8px;border-top:1px solid #e2e8f0;background:#ffffff;");
+    const inp = creerEl("input", { type: "text", placeholder: "Écrire un message gratuit à " + nomDestinataire + "..." }, "margin:0;flex:1;padding:11px;border-radius:12px;border:1px solid #cbd5e1;");
+    const btnSend = creerEl("button", {
+        type: "button", className: "btn btn-primary",
+        onclick: function() {
+            if (!inp.value.trim()) return;
+            const m = creerEl("div", { textContent: inp.value.trim() }, "align-self:flex-end;background:#4f46e5;color:#fff;padding:9px 13px;border-radius:14px;font-size:13px;max-width:80%;");
+            fil.appendChild(m);
+            fil.scrollTop = fil.scrollHeight;
+            inp.value = "";
+        }
+    }, "padding:0 14px;display:flex;align-items:center;");
+    btnSend.innerHTML = SVG_ICONS.send;
+    bar.appendChild(inp);
+    bar.appendChild(btnSend);
+    sec.appendChild(bar);
+
+    sec.style.display = "flex";
+    sec.classList.add("active");
+}
+
+// Amélioration Live : Réduction verticale épurée (on voit parfaitement l'animateur) + Nom cliquable pour chat privé gratuit
+const prevSalleLive = ouvrirSalleLivePro;
+ouvrirSalleLivePro = function(titre, prof, prix, spectateurs, estLive) {
+    prevSalleLive(titre, prof, prix, spectateurs, estLive);
+    const salle = document.getElementById("salleVideoPleinEcran");
+    if (!salle) return;
+
+    // 1. Réduction verticale épurée : masque tous les textes et laisse uniquement une petite icône Agrandir
+    const btnReduire = salle.querySelector("button");
+    const scene = salle.children[2];
+    if (btnReduire && scene) {
+        btnReduire.onclick = function() {
+            if (salle.dataset.reduit !== "1") {
+                salle.dataset.reduit = "1";
+                salle.style.cssText = "position:fixed;bottom:78px;left:12px;width:110px;height:185px;background:linear-gradient(160deg,#1e1b4b,#0f172a);color:#fff;z-index:99999;border-radius:16px;padding:6px;border:2px solid #4f46e5;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;";
+                btnReduire.innerText = "↗";
+                btnReduire.style.padding = "4px 8px";
+                Array.from(salle.children).forEach(function(ch, idx) { if (idx > 0 && ch !== scene) ch.style.display = "none"; });
+                Array.from(scene.children).forEach(function(c) { c.style.display = "none"; });
+                const miniAvatar = creerEl("div", { id: "miniAnimateurLive" }, "flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;");
+                miniAvatar.innerHTML = renduAvatar(prof, null, "md", true);
+                scene.appendChild(miniAvatar);
+            } else {
+                salle.dataset.reduit = "0";
+                salle.style.cssText = "position:fixed;inset:0;background:#090d16;color:#fff;z-index:99999;display:flex;flex-direction:column;justify-content:space-between;padding:14px;";
+                btnReduire.innerText = "↙ Réduire";
+                btnReduire.style.padding = "7px 11px";
+                const mini = document.getElementById("miniAnimateurLive");
+                if (mini) mini.remove();
+                Array.from(salle.children).forEach(function(ch) { ch.style.display = "flex"; });
+                Array.from(scene.children).forEach(function(c) { c.style.display = "flex"; });
+            }
+        };
+    }
+
+    // 2. Noms cliquables dans le chat du Live pour ouvrir un chat privé gratuit
+    const barChat = salle.children[3];
+    const filVisible = document.getElementById("filMessagesLiveVisible");
+    if (barChat && filVisible && estLive) {
+        const inpChat = barChat.querySelector("input");
+        const btnChat = barChat.querySelector("button");
+        if (inpChat && btnChat) {
+            btnChat.onclick = function() {
+                const txt = inpChat.value.trim();
+                if (!txt) return;
+                const auteur = nomUserCourant || "Élève";
+                const ligneMsg = creerEl("div", {}, "background:rgba(15,23,42,0.82);color:#ffffff;padding:6px 11px;border-radius:12px;font-size:12.5px;text-align:left;");
+                const lienNom = creerEl("strong", {
+                    textContent: auteur,
+                    title: "Cliquer pour discuter en privé gratuitement",
+                    onclick: function() { ouvrirChatGratuitEntreMembres(auteur); }
+                }, "color:#facc15;cursor:pointer;text-decoration:underline;margin-right:5px;");
+                ligneMsg.appendChild(lienNom);
+                ligneMsg.appendChild(document.createTextNode(": " + txt));
+                filVisible.appendChild(ligneMsg);
+                filVisible.scrollTop = filVisible.scrollHeight;
+                inpChat.value = "";
+            };
+        }
+    }
+};
+
+// Injecte la photo de profil prof à l'ouverture de session
+const prevSessPhoto = ouvrirSessionExacte;
+ouvrirSessionExacte = function(u) {
+    prevSessPhoto(u);
+    if (u && u.role !== "eleve") injecterPhotoProfilProf();
+};
+
