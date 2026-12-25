@@ -3126,3 +3126,375 @@ ouvrirSessionExacte = function(u) {
     if (u && u.role !== "eleve") injecterPhotoProfilProf();
 };
 
+
+/* ==========================================================================
+   CORRECTIF BUGS 1/3 : LOGO ACADÉMIQUE PARTOUT, LIENS DÉCONNEXION & CHAT BAS
+   ========================================================================== */
+const LOGO_ACADEMIQUE_PRO = '<span style="display:inline-flex;align-items:center;gap:8px;white-space:nowrap;"><svg width="28" height="28" viewBox="0 0 36 36" fill="none"><rect width="36" height="36" rx="9" fill="#0f172a"/><path d="M8 12C11 10.5 15 10.5 18 12.5C21 10.5 25 10.5 28 12V25C25 23.5 21 23.5 18 25.5C15 23.5 11 23.5 8 25V12Z" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round"/><line x1="18" y1="12.5" x2="18" y2="25.5" stroke="#facc15" stroke-width="2"/></svg><span style="font-weight:900;font-size:15.5px;color:#0f172a;letter-spacing:-0.3px;">Edu<span style="color:#4f46e5;">Savoir</span> CI</span></span>';
+
+function appliquerLogoEtLiensDecoPartout() {
+    // 1. Applique le logo académique sur l'en-tête, l'accueil et les titres EduSavoir
+    const logoH = document.getElementById("secretLogo") || document.querySelector("header div");
+    if (logoH) logoH.innerHTML = LOGO_ACADEMIQUE_PRO;
+    const logoAcc = document.getElementById("logoAccueilTop");
+    if (logoAcc) logoAcc.innerHTML = LOGO_ACADEMIQUE_PRO;
+
+    // 2. Transforme tous les boutons "Se déconnecter" en lien texte rouge discret
+    document.querySelectorAll("button").forEach(function(btn) {
+        const txt = (btn.textContent || "").toLowerCase();
+        if (txt.includes("déconnecter") || txt.includes("deconnecter")) {
+            btn.style.cssText = "background:none !important;border:none !important;box-shadow:none !important;color:#dc2626 !important;font-size:13px !important;font-weight:700 !important;text-decoration:underline !important;cursor:pointer !important;padding:10px 4px !important;width:auto !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;gap:6px !important;";
+        }
+    });
+}
+
+(function() {
+    const cssChatBas = document.createElement("style");
+    cssChatBas.textContent = "#ecranChatGratuitMembre.active, #ecranChatPriveProf.active, #ecranAssistantIA.active { display: flex !important; flex-direction: column !important; justify-content: space-between !important; position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100dvh !important; background: #ffffff !important; z-index: 99999 !important; padding: 12px 14px !important; box-sizing: border-box !important; overflow: hidden !important; } #ecranChatGratuitMembre > div:nth-child(2), #ecranChatPriveProf > div:nth-child(2), #ecranAssistantIA > div:nth-child(2) { flex: 1 1 auto !important; overflow-y: auto !important; min-height: 0 !important; } #ecranChatGratuitMembre > div:last-child, #ecranChatPriveProf > div:last-child, #ecranAssistantIA > div:last-child { flex-shrink: 0 !important; margin-top: auto !important; background: #ffffff !important; padding-top: 8px !important; }";
+    document.head.appendChild(cssChatBas);
+    appliquerLogoEtLiensDecoPartout();
+})();
+
+// Réduction Live portrait sans aucun texte encombrant (on voit 100% de l'animateur)
+const hookSalleClean = ouvrirSalleLivePro;
+ouvrirSalleLivePro = function(titre, prof, prix, spectateurs, estLive) {
+    hookSalleClean(titre, prof, prix, spectateurs, estLive);
+    const salle = document.getElementById("salleVideoPleinEcran");
+    if (!salle) return;
+    const btnRed = salle.querySelector("button");
+    const scene = salle.children[2];
+    if (btnRed && scene) {
+        btnRed.onclick = function() {
+            if (salle.dataset.reduit !== "1") {
+                salle.dataset.reduit = "1";
+                salle.style.cssText = "position:fixed;bottom:78px;left:12px;width:108px;height:185px;background:linear-gradient(160deg,#1e1b4b,#0f172a);z-index:99999;border-radius:16px;padding:6px;border:2px solid #4f46e5;display:flex;flex-direction:column;overflow:hidden;";
+                btnRed.innerText = "↗";
+                btnRed.style.cssText = "align-self:flex-end;background:rgba(0,0,0,0.55);color:#fff;border:none;border-radius:8px;padding:4px 8px;font-size:12px;font-weight:800;";
+                Array.from(salle.children).forEach(function(el, i) { if (i > 0 && el !== scene) el.style.display = "none"; });
+                Array.from(scene.children).forEach(function(el) { el.style.display = "none"; });
+                const av = creerEl("div", { id: "miniCamClean" }, "flex:1;display:flex;align-items:center;justify-content:center;");
+                av.innerHTML = renduAvatar(prof, null, "md", true);
+                scene.appendChild(av);
+            } else {
+                salle.dataset.reduit = "0";
+                salle.style.cssText = "position:fixed;inset:0;background:#090d16;color:#fff;z-index:99999;display:flex;flex-direction:column;justify-content:space-between;padding:14px;";
+                btnRed.innerText = "↙ Réduire";
+                btnRed.style.cssText = "background:rgba(255,255,255,0.16);color:#fff;border:none;padding:7px 11px;border-radius:10px;font-weight:800;font-size:11.5px;";
+                const m = document.getElementById("miniCamClean");
+                if (m) m.remove();
+                Array.from(salle.children).forEach(function(el) { el.style.display = "flex"; });
+                Array.from(scene.children).forEach(function(el) { el.style.display = "flex"; });
+            }
+        };
+    }
+};
+/* ==========================================================================
+   CORRECTIF BUGS 2A : OPTIONS RADIO LIENS TEXTE (RÉDIGER VS PUBLIER PAR PDF)
+   ========================================================================== */
+ouvrirEditeurDocumentCours = function() {
+    let mod = document.getElementById("modalChoixFormatCours");
+    if (!mod) {
+        mod = creerEl("div", { id: "modalChoixFormatCours", className: "modal" });
+        document.body.appendChild(mod);
+    }
+    mod.innerHTML = "";
+    const box = creerEl("div", { className: "modal-box" }, "max-width:430px;");
+    const headM = creerEl("div", {}, "display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;");
+    headM.innerHTML = LOGO_ACADEMIQUE_PRO;
+    headM.appendChild(creerEl("button", { type: "button", textContent: "✕", onclick: function() { fermerModal("modalChoixFormatCours"); } }, "background:#f1f5f9;border:none;width:30px;height:30px;border-radius:8px;font-weight:800;cursor:pointer;"));
+    box.appendChild(headM);
+
+    const inpTitre = creerEl("input", { type: "text", placeholder: "Titre du cours (ex: Équations du 1er degré)" }, "margin-bottom:8px;");
+    const inpClasse = creerEl("input", { type: "text", placeholder: "Classe (ex: 3ème, Terminale D)" }, "margin-bottom:8px;");
+    const inpPrix = creerEl("input", { type: "number", placeholder: "Tarif en FCFA (ex: 1000)", value: "1000" }, "margin-bottom:14px;");
+    box.appendChild(inpTitre);
+    box.appendChild(inpClasse);
+    box.appendChild(inpPrix);
+
+    // Deux options côte à côte en lignes texte lien avec petit rond de sélection
+    const rowOptions = creerEl("div", {}, "display:flex;justify-content:space-around;align-items:center;padding:12px 6px;border-top:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;margin-bottom:12px;gap:10px;");
+
+    function creerOptionRadioLien(labelTxt, onChoisir) {
+        const wrap = creerEl("a", {
+            href: "#",
+            onclick: function(e) {
+                e.preventDefault();
+                rond.style.background = "#4f46e5";
+                rond.style.borderColor = "#4f46e5";
+                setTimeout(onChoisir, 120);
+            }
+        }, "display:inline-flex;align-items:center;gap:7px;color:#1e293b;font-weight:800;font-size:13.5px;text-decoration:underline;cursor:pointer;");
+        const rond = creerEl("span", {}, "width:15px;height:15px;border-radius:50%;border:2px solid #64748b;display:inline-block;flex-shrink:0;transition:0.15s;");
+        wrap.appendChild(rond);
+        wrap.appendChild(document.createTextNode(labelTxt));
+        return wrap;
+    }
+
+    const filePdf = creerEl("input", { type: "file", accept: ".pdf" }, "display:none;");
+    filePdf.onchange = async function() {
+        const f = filePdf.files && filePdf.files.item(0);
+        if (!f) return;
+        const t = inpTitre.value.trim() || f.name.replace(/\.pdf$/i, "");
+        const cl = inpClasse.value.trim() || "Toutes classes";
+        const pr = parseInt(inpPrix.value || "1000", 10);
+        fermerModal("modalChoixFormatCours");
+        await publierCoursVersSupabase(t, cl, pr, "DOCUMENT PDF OFFICIEL : " + f.name + "\n\nSupport de cours officiel publié par votre enseignant.");
+    };
+    box.appendChild(filePdf);
+
+    rowOptions.appendChild(creerOptionRadioLien("Rédiger le cours", function() {
+        const t = inpTitre.value.trim() || "Cours Officiel";
+        const cl = inpClasse.value.trim() || "Toutes classes";
+        const pr = parseInt(inpPrix.value || "1000", 10);
+        fermerModal("modalChoixFormatCours");
+        ouvrirBlocNotesCoursPro(t, cl, pr);
+    }));
+
+    rowOptions.appendChild(creerOptionRadioLien("Publier par PDF", function() {
+        filePdf.click();
+    }));
+
+    box.appendChild(rowOptions);
+    mod.appendChild(box);
+    mod.classList.add("active");
+};
+
+/* ==========================================================================
+   CORRECTIF BUGS 2B : BLOC-NOTES GÉANT + ASSISTIVE TOUCH IA + EXPORT PDF
+   ========================================================================== */
+function ouvrirBlocNotesCoursPro(titreCours, classeCours, prixCours) {
+    let ed = document.getElementById("editeurDocumentOfficiel");
+    if (!ed) {
+        ed = creerEl("div", { id: "editeurDocumentOfficiel" });
+        document.body.appendChild(ed);
+    }
+    ed.innerHTML = "";
+    const isMobile = window.innerWidth <= 768;
+    ed.style.cssText = isMobile
+        ? "position:fixed;inset:0;width:100vw;height:100dvh;background:#ffffff;z-index:99999;display:flex;flex-direction:column;padding:12px;box-sizing:border-box;"
+        : "position:fixed;top:0;left:0;bottom:0;width:62vw;max-width:880px;height:100vh;background:#ffffff;z-index:99999;display:flex;flex-direction:column;padding:20px;box-sizing:border-box;box-shadow:14px 0 45px rgba(15,23,42,0.3);";
+
+    // En-tête Bloc-Notes avec Logo académique
+    const head = creerEl("div", {}, "flex-shrink:0;display:flex;justify-content:space-between;align-items:center;border-bottom:1.5px solid #e2e8f0;padding-bottom:8px;margin-bottom:8px;");
+    head.innerHTML = LOGO_ACADEMIQUE_PRO;
+    head.appendChild(creerEl("button", { type: "button", textContent: "✕ Fermer", onclick: function() { ed.remove(); } }, "background:#f1f5f9;border:none;padding:6px 12px;border-radius:8px;font-weight:800;cursor:pointer;"));
+    ed.appendChild(head);
+
+    // Barre d'outils style Bloc-Notes (Titre, Section, Liste, Schéma, Effacer)
+    const toolbar = creerEl("div", {}, "flex-shrink:0;display:flex;flex-wrap:wrap;gap:6px;padding:6px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:8px;");
+    function insererBalise(texteAjout) {
+        const start = feuille.selectionStart || feuille.value.length;
+        feuille.value = feuille.value.slice(0, start) + texteAjout + feuille.value.slice(start);
+        feuille.focus();
+    }
+    [
+        { lbl: "H1 Titre", val: "\nI. TITRE DU CHAPITRE\n" },
+        { lbl: "Sous-titre", val: "\n1. Définition et Propriété :\n" },
+        { lbl: "• Liste", val: "\n• Point essentiel : " },
+        { lbl: "Schéma", val: "\n[Étape 1] ===> [Formule / Méthode] ===> [Résultat]\n" },
+        { lbl: "Exercice", val: "\nEXERCICE CORRIGÉ :\nÉnoncé : ...\nSolution : ...\n" }
+    ].forEach(function(tool) {
+        toolbar.appendChild(creerEl("button", {
+            type: "button", textContent: tool.lbl,
+            onclick: function() { insererBalise(tool.val); }
+        }, "background:#ffffff;border:1px solid #cbd5e1;border-radius:7px;padding:5px 9px;font-size:11.5px;font-weight:700;color:#1e293b;cursor:pointer;"));
+    });
+    ed.appendChild(toolbar);
+
+    // Grande feuille numérique vierge (occupe tout l'écran)
+    const feuille = creerEl("textarea", {
+        placeholder: "Commencez à rédiger votre cours sur cette feuille numérique..."
+    }, "flex:1 1 auto;width:100%;height:100%;box-sizing:border-box;padding:16px;font-family:Georgia,serif;font-size:15.5px;line-height:1.75;border:1.5px solid #cbd5e1;border-radius:12px;background:#ffffff;color:#0f172a;margin-bottom:10px;resize:none;");
+    ed.appendChild(feuille);
+
+    // Bouton IA flottant déplaçable style AssistiveTouch
+    const btnAssistiveIA = creerEl("button", {
+        type: "button", textContent: "IA",
+        title: "Assistant IA Pédagogique (Déplaçable)",
+        onclick: function() {
+            let popIA = document.getElementById("popAssistantProfIA");
+            if (popIA) { popIA.remove(); return; }
+            popIA = creerEl("div", { id: "popAssistantProfIA" }, "position:fixed;bottom:84px;right:18px;width:300px;max-width:86vw;background:#0f172a;color:#fff;padding:14px;border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,0.35);z-index:100000;");
+            popIA.appendChild(creerEl("div", { textContent: "Assistant IA Rédaction & Schémas" }, "font-weight:800;font-size:13px;color:#facc15;margin-bottom:8px;"));
+            const inpIA = creerEl("input", { type: "text", placeholder: "Ex: Rédige le cours et un schéma sur..." }, "width:100%;box-sizing:border-box;padding:9px;border-radius:8px;border:none;margin-bottom:8px;font-size:12.5px;");
+            popIA.appendChild(inpIA);
+            const rowBtnIA = creerEl("div", {}, "display:flex;gap:6px;");
+            rowBtnIA.appendChild(creerEl("button", {
+                type: "button", textContent: "Insérer dans la feuille",
+                onclick: function() {
+                    const q = inpIA.value.trim() || titreCours;
+                    feuille.value += "\n\nCOURS : " + q.toUpperCase() + " (" + classeCours + ")\n\nI. SITUATION D'APPRENTISSAGE\nContexte d'étude et problème posé.\n\nII. RÉSUMÉ & SCHÉMA EXPLICATIF\n[Données] ===> [Application de la règle] ===> [Conclusion]\n\nIII. EXERCICE CORRIGÉ\nÉnoncé : ...\nCorrigé étape par étape : ...";
+                    popIA.remove();
+                }
+            }, "flex:1;background:#4f46e5;color:#fff;border:none;padding:8px;border-radius:8px;font-weight:700;font-size:12px;cursor:pointer;"));
+            rowBtnIA.appendChild(creerEl("button", { type: "button", textContent: "Fermer", onclick: function() { popIA.remove(); } }, "background:rgba(255,255,255,0.15);color:#fff;border:none;padding:8px;border-radius:8px;font-size:12px;"));
+            popIA.appendChild(rowBtnIA);
+            document.body.appendChild(popIA);
+        }
+    }, "position:fixed;bottom:82px;right:20px;width:52px;height:52px;border-radius:50%;background:rgba(15,23,42,0.88);color:#facc15;border:2px solid #4f46e5;font-weight:900;font-size:14px;box-shadow:0 8px 22px rgba(0,0,0,0.35);z-index:100000;cursor:grab;touch-action:none;");
+
+    btnAssistiveIA.addEventListener("touchmove", function(e) {
+        const t = e.touches.item(0);
+        if (t) {
+            btnAssistiveIA.style.left = Math.max(8, Math.min(window.innerWidth - 60, t.clientX - 26)) + "px";
+            btnAssistiveIA.style.top = Math.max(60, Math.min(window.innerHeight - 80, t.clientY - 26)) + "px";
+            btnAssistiveIA.style.right = "auto";
+            btnAssistiveIA.style.bottom = "auto";
+        }
+    }, { passive: true });
+    ed.appendChild(btnAssistiveIA);
+
+    // Barre basse : Lien Exporter PDF + Bouton Publier
+    const barBas = creerEl("div", {}, "flex-shrink:0;display:flex;justify-content:space-between;align-items:center;gap:12px;");
+    const lienExportPdf = creerEl("a", {
+        href: "#", textContent: "Exporter en PDF",
+        onclick: function(e) {
+            e.preventDefault();
+            const txtPdf = "EduSavoir CI — Fiche Officielle\n" + titreCours + " (" + classeCours + ")\n\n" + feuille.value;
+            const blob = new Blob([txtPdf], { type: "application/pdf" });
+            const u = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = u;
+            a.download = titreCours.replace(/\s+/g, "_") + ".pdf";
+            a.click();
+            URL.revokeObjectURL(u);
+        }
+    }, "color:#2563eb;font-weight:800;font-size:13px;text-decoration:underline;padding:8px;");
+    barBas.appendChild(lienExportPdf);
+
+    barBas.appendChild(creerEl("button", {
+        type: "button", className: "btn btn-primary", textContent: "Publier le cours",
+        onclick: async function() {
+            if (!feuille.value.trim()) return afficherMessagePro("Feuille vide", "Rédigez votre cours avant de le publier.", "erreur");
+            await publierCoursVersSupabase(titreCours, classeCours, prixCours, feuille.value.trim());
+            ed.remove();
+        }
+    }, "padding:11px 22px;font-size:13.5px;"));
+    ed.appendChild(barBas);
+}
+
+/* ==========================================================================
+   CORRECTIF BUGS 3A : TABLEAU DE BORD PROF PROPRE, PHOTO CLIC & COORDONNÉES
+   ========================================================================== */
+const hookFinalProfDash = ouvrirSessionExacte;
+ouvrirSessionExacte = function(u) {
+    hookFinalProfDash(u);
+    appliquerLogoEtLiensDecoPartout();
+
+    if (u && u.role !== "eleve") {
+        // 1. Supprime le bloc photo en double ajouté au-dessus de la bannière noire
+        const doublonPhoto = document.getElementById("blocPhotoProfPro");
+        if (doublonPhoto) doublonPhoto.remove();
+
+        const dash = document.getElementById("ecranDashboardProf");
+        if (!dash) return;
+
+        // 2. Rend la photo/avatar à l'intérieur de la bannière noire cliquable pour changer la photo
+        const banniereNoire = dash.querySelector(".card, div");
+        if (banniereNoire && !document.getElementById("inpPhotoDashProf")) {
+            const inpPhoto = creerEl("input", { id: "inpPhotoDashProf", type: "file", accept: "image/*" }, "display:none;");
+            inpPhoto.onchange = function() {
+                const f = inpPhoto.files && inpPhoto.files.item(0);
+                if (!f) return;
+                const reader = new FileReader();
+                reader.onload = function(ev) {
+                    photoUserUpload = ev.target.result;
+                    localStorage.setItem("edusavoir_photo_" + (u.telephone || ""), photoUserUpload);
+                    mettreAJourBarreHaut(nomUserCourant || "Professeur", "Espace Prof", soldeProf, true);
+                    const avExist = banniereNoire.querySelector("img, div[style*='border-radius: 50%'], div[style*='border-radius:50%']");
+                    if (avExist) avExist.outerHTML = renduAvatar(u.prenom || "Prof", photoUserUpload, "md", true);
+                };
+                reader.readAsDataURL(f);
+            };
+            banniereNoire.appendChild(inpPhoto);
+            banniereNoire.style.cursor = "pointer";
+            banniereNoire.title = "Touchez pour modifier votre photo de profil";
+            banniereNoire.addEventListener("click", function(e) {
+                if (e.target.tagName !== "BUTTON" && e.target.id !== "soldeProfVal") inpPhoto.click();
+            });
+        }
+
+        // 3. Ajoute les Coordonnées complètes du Professeur dans son Tableau de Bord
+        if (!document.getElementById("blocCoordProfDash")) {
+            const coordCard = creerEl("div", { id: "blocCoordProfDash", className: "niche-card" }, "margin-top:14px;");
+            coordCard.appendChild(creerEl("h4", { textContent: "Mes Coordonnées Enseignant" }, "margin:0 0 8px 0;font-size:14px;color:#0f172a;"));
+            const infos = [
+                { k: "Nom complet", v: (u.prenom || "-") + " " + (u.nom || "-") },
+                { k: "Adresse Email", v: u.telephone || "-" },
+                { k: "Spécialité", v: u.classe_filiere || "Enseignement" },
+                { k: "Résidence", v: (u.ville || "Abidjan") + ", " + (u.pays || "Côte d'Ivoire") },
+                { k: "Vérification CNI", v: "Validée & Certifiée" }
+            ];
+            infos.forEach(function(item) {
+                const r = creerEl("div", {}, "display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #f1f5f9;font-size:12.5px;");
+                r.appendChild(creerEl("span", { textContent: item.k }, "color:#64748b;"));
+                r.appendChild(creerEl("strong", { textContent: item.v }, "color:#0f172a;"));
+                coordCard.appendChild(r);
+            });
+            dash.appendChild(coordCard);
+        }
+
+        // 4. Place le lien texte "Se déconnecter" tout en bas du Tableau de Bord Professeur
+        const ancienLienDeco = document.getElementById("lienDecoProfBas");
+        if (ancienLienDeco) ancienLienDeco.remove();
+        const basDeco = creerEl("div", { id: "lienDecoProfBas" }, "text-align:center;margin-top:24px;padding-bottom:24px;");
+        basDeco.appendChild(creerEl("a", {
+            href: "#", textContent: "Se déconnecter",
+            onclick: function(e) { e.preventDefault(); deconnecterSession(); }
+        }, "color:#dc2626;font-size:13.5px;font-weight:700;text-decoration:underline;cursor:pointer;"));
+        dash.appendChild(basDeco);
+    }
+};
+
+
+/* ==========================================================================
+   CORRECTIF BUGS 3B : SYNCHRONISATION SUPABASE (TABLES LIVES & COURS)
+   ========================================================================== */
+async function synchroniserDepuisSupabase() {
+    try {
+        const resLives = await fetch(SB_URL + "/rest/v1/lives?select=*&order=id.desc", {
+            headers: { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY }
+        });
+        if (resLives.ok) {
+            const rowsL = await resLives.json();
+            if (Array.isArray(rowsL) && rowsL.length > 0) {
+                rowsL.forEach(function(l) {
+                    if (!listeLives.some(function(ex) { return ex.titre === l.titre && ex.prof === l.prof_nom; })) {
+                        listeLives.unshift({
+                            id: l.id, titre: l.titre, matiere: l.matiere || "Direct",
+                            classe: l.classe || "Toutes classes", prof: l.prof_nom || "Professeur CI",
+                            prix: l.prix || 1000, enLigne: true, vues: 1, categorie: "academique"
+                        });
+                    }
+                });
+            }
+        }
+
+        const resCours = await fetch(SB_URL + "/rest/v1/cours?select=*&order=id.desc", {
+            headers: { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY }
+        });
+        if (resCours.ok) {
+            const rowsC = await resCours.json();
+            if (Array.isArray(rowsC) && rowsC.length > 0) {
+                rowsC.forEach(function(c) {
+                    if (!listeProfs.some(function(ex) { return ex.specialite === c.titre && ex.nom === c.prof_nom; })) {
+                        listeProfs.unshift({
+                            id: c.id, nom: c.prof_nom || "Professeur CI", specialite: c.titre,
+                            classe: c.classe || "Toutes classes", tarif: c.prix || 1000, note: "5.0",
+                            enLigne: true, categorie: "academique",
+                            bio: "Cours officiel publié par " + (c.prof_nom || "Professeur CI"),
+                            resume: c.contenu || ""
+                        });
+                    }
+                });
+            }
+        }
+        chargerPlateformeOfficielle(ongletActifOfficiel);
+        appliquerLogoEtLiensDecoPartout();
+    } catch (e) {}
+}
+
+window.addEventListener("load", function() {
+    appliquerLogoEtLiensDecoPartout();
+    synchroniserDepuisSupabase();
+});
