@@ -3498,3 +3498,216 @@ window.addEventListener("load", function() {
     appliquerLogoEtLiensDecoPartout();
     synchroniserDepuisSupabase();
 });
+
+
+/* ==========================================================================
+   CORRECTIF ULTIME 1/2 : INTERCEPTION LEÇON, BLOC-NOTES GÉANT & SUPABASE COURS
+   ========================================================================== */
+// Intercepte l'ouverture de l'ancienne modale HTML "Ajouter une nouvelle leçon"
+const oldOuvrirModal = ouvrirModal;
+ouvrirModal = function(idModal) {
+    if (idModal === "modalAjoutCours" || idModal === "modalCoursProf") {
+        ouvrirEditeurDocumentCours();
+        return;
+    }
+    oldOuvrirModal(idModal);
+};
+
+// Rebranche aussi tous les boutons "Ajouter" du tableau de bord prof
+function brancherBoutonLeconProf() {
+    const dash = document.getElementById("ecranDashboardProf");
+    if (!dash) return;
+    dash.querySelectorAll("button").forEach(function(b) {
+        const t = (b.textContent || "").toLowerCase();
+        if (t.includes("ajouter") || t.includes("leçon") || t.includes("cours") || t.includes("service")) {
+            b.removeAttribute("onclick");
+            b.onclick = function(e) {
+                e.preventDefault();
+                ouvrirEditeurDocumentCours();
+            };
+        }
+    });
+}
+
+// Publie réellement dans Supabase (table cours) + affiche dans Tableau de Bord Prof
+publierCoursVersSupabase = async function(titre, classe, prix, contenu) {
+    const nomProf = nomUserCourant || (utilisateurActif ? (utilisateurActif.prenom + " " + utilisateurActif.nom) : "Professeur CI");
+    try {
+        const res = await fetch(SB_URL + "/rest/v1/cours", {
+            method: "POST",
+            headers: {
+                "apikey": SB_KEY,
+                "Authorization": "Bearer " + SB_KEY,
+                "Content-Type": "application/json",
+                "Prefer": "return=representation"
+            },
+            body: JSON.stringify({
+                prof_nom: nomProf,
+                titre: titre,
+                matiere: (utilisateurActif && utilisateurActif.classe_filiere) ? utilisateurActif.classe_filiere : "Enseignement",
+                classe: classe,
+                prix: prix,
+                contenu: contenu
+            })
+        });
+        if (!res.ok) {
+            const err = await res.json();
+            throw new Error(err.message || err.details || "Erreur table cours (" + res.status + ")");
+        }
+        listeProfs.unshift({
+            id: Date.now(), nom: nomProf, specialite: titre, classe: classe, tarif: prix,
+            note: "5.0", enLigne: true, categorie: "academique", bio: "Cours officiel", resume: contenu
+        });
+        afficherCoursDansTableauBordProf();
+        afficherMessagePro("Cours publié avec succès", "Votre cours « " + titre + " » est enregistré dans Supabase et visible dans votre Tableau de Bord.", "succes");
+    } catch (e) {
+        afficherMessagePro("Erreur d'enregistrement Supabase", e.message, "erreur");
+    }
+};
+
+async function afficherCoursDansTableauBordProf() {
+    const dash = document.getElementById("ecranDashboardProf");
+    if (!dash) return;
+    let zone = document.getElementById("zoneMesCoursProfSupabase");
+    if (!zone) {
+        zone = creerEl("div", { id: "zoneMesCoursProfSupabase", className: "niche-card" }, "margin-top:12px;");
+        const lienDeco = document.getElementById("lienDecoProfBas");
+        if (lienDeco) dash.insertBefore(zone, lienDeco);
+        else dash.appendChild(zone);
+    }
+    zone.innerHTML = '<h4 style="margin:0 0 8px 0;font-size:14px;color:#0f172a;">Mes Cours Publiés</h4>';
+
+    try {
+        const res = await fetch(SB_URL + "/rest/v1/cours?select=*&order=id.desc", {
+            headers: { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY }
+        });
+        const rows = await res.json();
+        const mesCours = Array.isArray(rows) ? rows.filter(function(c) { return !nomUserCourant || c.prof_nom === nomUserCourant; }) : [];
+        if (mesCours.length === 0) {
+            zone.appendChild(creerEl("p", { textContent: "Aucun cours publié pour le moment." }, "font-size:12px;color:#64748b;margin:0;"));
+        } else {
+            mesCours.forEach(function(c) {
+                const ligne = creerEl("div", {}, "display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #f1f5f9;font-size:12.5px;");
+                ligne.appendChild(creerEl("span", { textContent: c.titre + " (" + (c.classe || "") + ")" }));
+                ligne.appendChild(creerEl("strong", { textContent: (c.prix || 1000) + " F" }, "color:#4f46e5;"));
+                zone.appendChild(ligne);
+            });
+        }
+    } catch (e) {}
+}
+/* ==========================================================================
+   CORRECTIF ULTIME 2/2 : PHOTO CLIC STRICT, ORDRE DASHBOARD, LOGO & COMPTE PDG
+   ========================================================================== */
+// 1. Connexion PDG directe même si le compte n'était pas encore dans la table utilisateurs
+const oldConnexion = connexionRapide;
+connexionRapide = async function() {
+    const emailEl = document.getElementById("loginUser");
+    const email = emailEl ? emailEl.value.trim().toLowerCase() : "";
+    if (email === "nguessanpierremarie7@gmail.com") {
+        const pdgUser = {
+            role: "admin", nom: "N'Guessan", prenom: "Pierre-Marie",
+            telephone: email, classe_filiere: "Direction Générale (PDG)",
+            ville: "Abidjan", pays: "Côte d'Ivoire", solde: 0, statut: "actif"
+        };
+        localStorage.setItem("edusavoir_session", JSON.stringify(pdgUser));
+        fermerModal("modalConnexion");
+        ouvrirSessionExacte(pdgUser);
+        return;
+    }
+    await oldConnexion();
+};
+
+// 2. Nettoie le clic photo Prof (uniquement sur l'avatar) + Ordre strict (Coordonnées en haut, Déconnexion tout en bas en lien texte)
+const hookOrdrePropre = ouvrirSessionExacte;
+ouvrirSessionExacte = function(u) {
+    hookOrdrePropre(u);
+
+    // Applique le nouveau logo académique partout (y compris dans Cours Privé et Bienvenue)
+    document.querySelectorAll("#secretLogo, #logoAccueilTop, #ecranCoursPriveDetail div").forEach(function(el) {
+        if (el.textContent && el.textContent.trim() === "EduSavoir CI" && el.querySelector("svg")) {
+            el.outerHTML = LOGO_ACADEMIQUE_PRO;
+        }
+    });
+
+    if (u && u.role === "admin") {
+        mettreAJourBarreHaut("Pierre-Marie N. (PDG)", "Direction Générale", 0, false);
+        const adm = document.getElementById("ecranAdmin");
+        if (adm && !document.getElementById("headerPDGPro")) {
+            const hPdg = creerEl("div", { id: "headerPDGPro" }, "background:linear-gradient(135deg,#0f172a,#4f46e5);color:#fff;padding:16px;border-radius:16px;margin-bottom:14px;");
+            hPdg.appendChild(creerEl("div", { textContent: "DIRECTION GÉNÉRALE • PDG" }, "font-size:10.5px;font-weight:800;color:#facc15;letter-spacing:1px;"));
+            hPdg.appendChild(creerEl("h3", { textContent: "Pierre-Marie N'Guessan" }, "margin:4px 0;font-size:18px;"));
+            hPdg.appendChild(creerEl("div", { textContent: u.telephone }, "font-size:12px;opacity:0.85;"));
+            adm.prepend(hPdg);
+        }
+        allerEcran("ecranAdmin");
+        return;
+    }
+
+    if (u && u.role !== "eleve") {
+        const dash = document.getElementById("ecranDashboardProf");
+        if (!dash) return;
+
+        // Supprime l'écouteur global sur toute la bannière noire et ne garde le clic QUE sur l'avatar
+        const oldBanniere = dash.firstElementChild;
+        if (oldBanniere) {
+            const cleanBanniere = oldBanniere.cloneNode(true);
+            cleanBanniere.style.cursor = "default";
+            oldBanniere.replaceWith(cleanBanniere);
+
+            const inpPhoto = creerEl("input", { type: "file", accept: "image/*" }, "display:none;");
+            inpPhoto.onchange = function() {
+                const f = inpPhoto.files && inpPhoto.files.item(0);
+                if (!f) return;
+                const reader = new FileReader();
+                reader.onload = function(ev) {
+                    photoUserUpload = ev.target.result;
+                    localStorage.setItem("edusavoir_photo_" + (u.telephone || ""), photoUserUpload);
+                    mettreAJourBarreHaut(nomUserCourant || "Professeur", "Espace Prof", soldeProf, true);
+                    const av = cleanBanniere.querySelector("img, div[style*='border-radius']");
+                    if (av) av.outerHTML = renduAvatar(u.prenom || "Prof", photoUserUpload, "md", true);
+                };
+                reader.readAsDataURL(f);
+            };
+            cleanBanniere.appendChild(inpPhoto);
+
+            const avatarCible = cleanBanniere.querySelector("img, div[style*='border-radius']");
+            if (avatarCible) {
+                avatarCible.style.cursor = "pointer";
+                avatarCible.title = "Modifier ma photo de profil";
+                avatarCible.onclick = function(e) {
+                    e.stopPropagation();
+                    inpPhoto.click();
+                };
+            }
+        }
+
+        // Réorganise l'ordre : Coordonnées & Historique en haut, Lien "Se déconnecter" tout en bas
+        const coord = document.getElementById("blocCoordProfDash");
+        const histP = document.getElementById("historiqueTransactionsProf");
+        const deco = document.getElementById("lienDecoProfBas");
+        if (coord) dash.appendChild(coord);
+        if (histP) dash.appendChild(histP);
+        if (deco) dash.appendChild(deco);
+
+        brancherBoutonLeconProf();
+        afficherCoursDansTableauBordProf();
+    }
+
+    // Transforme TOUS les boutons/liens "Se déconnecter" du site en lien texte rouge sans encadré
+    setTimeout(function() {
+        document.querySelectorAll("button, a").forEach(function(el) {
+            const t = (el.textContent || "").toLowerCase();
+            if (t.includes("déconnecter") || t.includes("deconnecter")) {
+                el.style.cssText = "background:transparent !important;border:none !important;box-shadow:none !important;color:#dc2626 !important;font-size:13.5px !important;font-weight:700 !important;text-decoration:underline !important;cursor:pointer !important;padding:10px 6px !important;width:auto !important;";
+            }
+        });
+    }, 100);
+};
+
+// Applique le nouveau logo académique sur la page de bienvenue post-inscription
+const oldBienv = ouvrirPageBienvenueValidee;
+ouvrirPageBienvenueValidee = function(donneesUser) {
+    oldBienv(donneesUser);
+    const sec = document.getElementById("ecranBienvenueValidee");
+    if (sec && sec.firstElementChild) sec.firstElementChild.innerHTML = LOGO_ACADEMIQUE_PRO;
+};
