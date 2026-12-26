@@ -3933,3 +3933,99 @@ construireDashboardPDGComplet = function(u) {
         }
     });
 };
+
+
+/* ==========================================================================
+   SERVICE CLIENT AUTOMATIQUE : ENVOI E-MAIL HTML DESIGN EDU-SAVOIR-CI
+   ========================================================================== */
+const EMAILJS_PUBLIC_KEY = "0tfvzMtgwmxmal0Y6";
+const EMAILJS_SERVICE_ID = "service_suuhy7f";
+const EMAILJS_TEMPLATE_ID = "template_fd9a1ub";
+
+async function envoyerEmailServiceClientDesign(destEmail, destNom, sujet, badge, messagePrincipal, titreEncadre, texteEncadre) {
+    const res = await fetch("https://emailjs.com", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            service_id: EMAILJS_SERVICE_ID,
+            template_id: EMAILJS_TEMPLATE_ID,
+            user_id: EMAILJS_PUBLIC_KEY,
+            template_params: {
+                to_email: destEmail,
+                to_name: destNom,
+                sujet: sujet,
+                badge_statut: badge,
+                message_client: messagePrincipal,
+                titre_encadre: titreEncadre,
+                texte_encadre: texteEncadre
+            }
+        })
+    });
+    return res.ok;
+}
+
+const hookPDGEmailHTML = construireDashboardPDGComplet;
+construireDashboardPDGComplet = function(u) {
+    hookPDGEmailHTML(u);
+    const adm = document.getElementById("ecranAdmin");
+    if (!adm) return;
+    const tickets = JSON.parse(localStorage.getItem("edusavoir_tickets_pdg") || "[]");
+    const btns = adm.querySelectorAll("button");
+    let idx = 0;
+
+    btns.forEach(function(b) {
+        if (b.textContent === "Répondre par Email" && tickets[idx]) {
+            const tk = tickets[idx];
+            b.onclick = function() {
+                let mod = document.getElementById("modalReponsePDGHtml");
+                if (!mod) { mod = creerEl("div", { id: "modalReponsePDGHtml", className: "modal" }); document.body.appendChild(mod); }
+                mod.innerHTML = "";
+                const box = creerEl("div", { className: "modal-box" }, "max-width:420px;");
+                box.appendChild(creerEl("h3", { textContent: "Répondre via EduSavoir-CI (Service Client)" }, "margin:0 0 8px 0;font-size:16px;"));
+                box.appendChild(creerEl("p", { textContent: "Destinataire : " + tk.nom + " (" + tk.email + ")" }, "font-size:12px;color:#64748b;margin-bottom:10px;"));
+                const inpRep = creerEl("textarea", { rows: 5, placeholder: "Rédigez votre réponse officielle ici..." }, "width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1.5px solid #cbd5e1;margin-bottom:12px;");
+                box.appendChild(inpRep);
+
+                const btnSend = creerEl("button", {
+                    type: "button", className: "btn btn-primary", textContent: "Envoyer l'e-mail officiel",
+                    onclick: async function() {
+                        if (!inpRep.value.trim()) return;
+                        btnSend.innerText = "Envoi en cours..."; btnSend.disabled = true;
+                        const ok = await envoyerEmailServiceClientDesign(
+                            tk.email, tk.nom,
+                            "EduSavoir-CI (Service Client) — Réponse à votre signalement",
+                            "RÉPONSE DU SERVICE CLIENT",
+                            inpRep.value.trim(),
+                            "Votre signalement initial :",
+                            tk.motif
+                        );
+                        fermerModal("modalReponsePDGHtml");
+                        if (ok) afficherMessagePro("E-mail envoyé", "Votre réponse officielle signée EduSavoir-CI (Service Client) a été envoyée à " + tk.email, "succes");
+                        else afficherMessagePro("Erreur d'envoi", "Vérifiez la connexion de votre service Gmail sur EmailJS.", "erreur");
+                    }
+                }, "width:100%;margin-bottom:6px;");
+                box.appendChild(btnSend);
+                box.appendChild(creerEl("button", { type: "button", textContent: "Annuler", onclick: function() { fermerModal("modalReponsePDGHtml"); } }, "width:100%;background:#f1f5f9;padding:8px;border-radius:10px;border:none;"));
+                mod.appendChild(box); mod.classList.add("active");
+            };
+        } else if (b.textContent.includes("Enquête Client") && tickets[idx]) {
+            const tk = tickets[idx];
+            idx++;
+            b.onclick = async function() {
+                tk.resolu = true;
+                localStorage.setItem("edusavoir_tickets_pdg", JSON.stringify(tickets));
+                b.innerText = "Envoi enquête..."; b.disabled = true;
+                const ok = await envoyerEmailServiceClientDesign(
+                    tk.email, tk.nom,
+                    "EduSavoir-CI (Service Client) — Votre demande est résolue",
+                    "INCIDENT RÉSOLU • ENQUÊTE DE SATISFACTION",
+                    "Nous avons le plaisir de vous informer que le problème que vous avez signalé sur EduSavoir-CI a été entièrement résolu par notre équipe technique.",
+                    "Votre avis compte pour nous :",
+                    "Comment avez-vous trouvé la qualité et la rapidité du Service Client d'EduSavoir-CI ? Répondez directement à cet e-mail pour partager votre appréciation."
+                );
+                construireDashboardPDGComplet(u);
+                if (ok) afficherMessagePro("Enquête envoyée", "L'e-mail de résolution et d'enquête client a été envoyé à " + tk.email, "succes");
+            };
+        }
+    });
+};
