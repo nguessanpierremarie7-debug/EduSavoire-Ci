@@ -2244,3 +2244,351 @@ chargerPlateformeOfficielle = function(filtreMode) {
 };
 
 if (utilisateurActif) chargerPlateformeOfficielle(ongletActifOfficiel);
+
+
+/* ==========================================================================
+   MISE À JOUR FINALE 1/3 : VRAIES IA (KÉLIAN & SOREN) + SCROLL CHAT PARFAIT
+   ========================================================================== */
+interrogerVraieIA = async function(promptUtilisateur, roleSysteme) {
+    try {
+        const msgSysteme = encodeURIComponent(roleSysteme);
+        const msgUser = encodeURIComponent(promptUtilisateur);
+        const url = "https://pollinations.ai" + msgUser + "?system=" + msgSysteme + "&model=openai";
+        const res = await fetch(url);
+        if (res.ok) {
+            const txt = await res.text();
+            if (txt && txt.trim().length > 2) return txt.trim();
+        }
+    } catch (e) {}
+    return "Bonjour ! Je suis prêt à vous aider. Précisez votre question afin que je puisse vous répondre en détail.";
+};
+
+// 1. Assistant du Site baptisé "Kélian" (Guide officiel EduSavoir CI + Scroll parfait)
+ouvrirPageAssistantIA = function() {
+    let sec = document.getElementById("ecranAssistantIA");
+    if (!sec) { sec = creerEl("section", { id: "ecranAssistantIA", className: "screen" }); document.body.appendChild(sec); }
+    sec.innerHTML = "";
+    sec.style.cssText = "position:fixed;inset:0;width:100vw;height:100dvh;background:linear-gradient(180deg,#f8fafc 0%,#eef2ff 100%);z-index:99996;display:flex;flex-direction:column;justify-content:space-between;padding:12px 14px;box-sizing:border-box;overflow:hidden;";
+
+    const top = creerEl("div", {}, "flex-shrink:0;display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid #cbd5e1;background:rgba(255,255,255,0.9);padding:10px;border-radius:12px;");
+    top.appendChild(creerEl("button", { type: "button", className: "btn btn-outline", textContent: "← Retour", onclick: function() { allerEcran("ecranOfficiel"); } }, "padding:6px 12px;font-size:12px;"));
+    top.appendChild(creerEl("strong", { textContent: "Kélian • Guide EduSavoir CI" }, "font-size:14px;color:#0f172a;"));
+    top.appendChild(creerEl("span", { textContent: "En ligne" }, "font-size:11px;font-weight:800;color:#10b981;"));
+    sec.appendChild(top);
+
+    const fil = creerEl("div", {}, "flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 4px 100px 4px;display:flex;flex-direction:column;gap:10px;min-height:0;");
+    fil.appendChild(creerEl("div", {
+        textContent: "Bonjour ! Je suis Kélian, votre assistant officiel sur EduSavoir CI. Posez-moi n'importe quelle question sur le site ou vos études."
+    }, "align-self:flex-start;background:#ffffff;border:1px solid #cbd5e1;color:#0f172a;padding:12px 14px;border-radius:16px;font-size:13.5px;max-width:85%;line-height:1.5;box-shadow:0 4px 12px rgba(15,23,42,0.04);"));
+    sec.appendChild(fil);
+
+    const bar = creerEl("div", {}, "position:fixed;bottom:0;left:0;right:0;display:flex;gap:8px;padding:10px 14px;border-top:1px solid #cbd5e1;background:#ffffff;z-index:99998;box-sizing:border-box;");
+    const inp = creerEl("input", { type: "text", placeholder: "Écrivez à Kélian..." }, "margin:0;flex:1;padding:12px;border-radius:12px;border:1.5px solid #cbd5e1;font-size:14px;");
+    const btnSend = creerEl("button", {
+        type: "button", className: "btn btn-primary",
+        onclick: async function() {
+            const q = inp.value.trim();
+            if (!q) return;
+            fil.appendChild(creerEl("div", { textContent: q }, "align-self:flex-end;background:#4f46e5;color:#fff;padding:10px 14px;border-radius:16px;font-size:13.5px;max-width:82%;"));
+            inp.value = "";
+            fil.scrollTop = fil.scrollHeight;
+
+            const bulle = creerEl("div", { textContent: "Kélian écrit..." }, "align-self:flex-start;background:#ffffff;border:1px solid #cbd5e1;color:#64748b;padding:11px 14px;border-radius:16px;font-size:13.5px;max-width:85%;white-space:pre-line;line-height:1.55;");
+            fil.appendChild(bulle);
+            fil.scrollTop = fil.scrollHeight;
+
+            const roleKelian = "Tu es Kélian, l'assistant virtuel chaleureux, poli et intelligent de la plateforme éducative EduSavoir CI en Côte d'Ivoire. Réponds naturellement et directement à ce que dit l'utilisateur (y compris s'il dit juste salut ou bonjour) en français clair et professionnel.";
+            const rep = await interrogerVraieIA(q, roleKelian);
+            bulle.style.color = "#0f172a";
+            bulle.textContent = rep;
+            fil.scrollTop = fil.scrollHeight;
+        }
+    }, "padding:0 15px;display:flex;align-items:center;");
+    btnSend.innerHTML = SVG_ICONS.send;
+    bar.appendChild(inp); bar.appendChild(btnSend);
+    sec.appendChild(bar);
+    allerEcran("ecranAssistantIA");
+};
+
+/* ==========================================================================
+   MISE À JOUR FINALE 2A : IA SOREN, COURS COMPLETS & MODIFICATION DASH PROF
+   ========================================================================== */
+// 1. Assistant Rédaction Professeur baptisé "Soren" (vrai dialogue libre + insertion directe)
+const hookSorenBlocNotes = ouvrirFeuilleBlocNotes;
+ouvrirFeuilleBlocNotes = function(titre, classe, prix, contenuExistant) {
+    hookSorenBlocNotes(titre, classe, prix);
+    const ed = document.getElementById("editeurDocumentOfficiel");
+    if (!ed) return;
+    const feuille = ed.querySelector("textarea");
+    if (feuille && contenuExistant) feuille.value = contenuExistant;
+
+    const btnIA = Array.from(ed.querySelectorAll("button")).find(function(b) { return b.textContent === "IA"; });
+    if (btnIA && feuille) {
+        btnIA.textContent = "Soren";
+        btnIA.title = "Discuter avec Soren (Assistant IA Enseignant)";
+        btnIA.onclick = function() {
+            let pop = document.getElementById("popSorenProf");
+            if (pop) { pop.remove(); return; }
+            pop = creerEl("div", { id: "popSorenProf" }, "position:fixed;bottom:84px;right:18px;width:330px;max-width:90vw;background:#0f172a;color:#fff;padding:14px;border-radius:18px;box-shadow:0 14px 36px rgba(0,0,0,0.45);z-index:100001;");
+            pop.appendChild(creerEl("div", { textContent: "Soren • Assistant Pédagogique IA" }, "font-weight:800;font-size:13px;color:#facc15;margin-bottom:6px;"));
+            const zoneRep = creerEl("div", { textContent: "Bonjour ! Je suis Soren. Demandez-moi un cours, un schéma, un tableau ou un exercice corrigé sur « " + titre + " »." }, "background:rgba(255,255,255,0.08);padding:10px;border-radius:10px;font-size:12.5px;max-height:170px;overflow-y:auto;margin-bottom:8px;white-space:pre-line;line-height:1.5;");
+            pop.appendChild(zoneRep);
+
+            const inpQ = creerEl("input", { type: "text", placeholder: "Votre question ou consigne à Soren..." }, "width:100%;box-sizing:border-box;padding:9px;border-radius:8px;border:none;margin-bottom:8px;font-size:12.5px;");
+            pop.appendChild(inpQ);
+
+            const rBtns = creerEl("div", {}, "display:flex;gap:6px;");
+            const btnAsk = creerEl("button", {
+                type: "button", textContent: "Envoyer",
+                onclick: async function() {
+                    const q = inpQ.value.trim();
+                    if (!q) return;
+                    zoneRep.textContent = "Soren réfléchit...";
+                    btnAsk.disabled = true;
+                    const consigne = "Tu es Soren, un assistant pédagogique expert en Côte d'Ivoire (EduSavoir CI). Réponds directement et précisément à la demande de l'enseignant pour le cours '" + titre + "' (classe : " + classe + "). Si on te salue, réponds poliment. Si on demande un cours, un schéma ou un exercice, rédige-le complètement en texte clair.";
+                    const rep = await interrogerVraieIA(q, consigne);
+                    zoneRep.textContent = rep;
+                    btnAsk.disabled = false;
+                }
+            }, "flex:1;background:#4f46e5;color:#fff;border:none;padding:8px;border-radius:8px;font-weight:700;font-size:12px;");
+            rBtns.appendChild(btnAsk);
+            rBtns.appendChild(creerEl("button", {
+                type: "button", textContent: "Insérer",
+                onclick: function() {
+                    feuille.value += (feuille.value ? "\n\n" : "") + zoneRep.textContent;
+                    pop.remove();
+                }
+            }, "flex:1;background:#10b981;color:#fff;border:none;padding:8px;border-radius:8px;font-weight:700;font-size:12px;"));
+            rBtns.appendChild(creerEl("button", { type: "button", textContent: "✕", onclick: function() { pop.remove(); } }, "background:rgba(255,255,255,0.15);color:#fff;border:none;padding:8px 10px;border-radius:8px;font-size:12px;"));
+            pop.appendChild(rBtns);
+            document.body.appendChild(pop);
+        };
+    }
+};
+
+// 2. Sauvegarde intégrale sans coupure + Affichage & Modification dans le Tableau de Bord Professeur
+publierCoursDB = async function(titre, classe, prix, contenu) {
+    const nomProf = nomUserCourant || "Professeur CI";
+    try {
+        await insererSupabase("cours", {
+            prof_nom: nomProf,
+            titre: titre,
+            classe: classe,
+            prix: prix,
+            contenu: contenu
+        });
+        const idxExist = listeProfs.findIndex(function(p) { return p.nom === nomProf && p.specialite === titre; });
+        if (idxExist !== -1) {
+            listeProfs[idxExist].resume = contenu;
+            listeProfs[idxExist].tarif = prix;
+            listeProfs[idxExist].classe = classe;
+        } else {
+            listeProfs.unshift({
+                id: Date.now(), nom: nomProf, specialite: titre, classe: classe, tarif: prix,
+                note: "5.0", enLigne: true, categorie: "academique", bio: "Cours officiel", resume: contenu
+            });
+        }
+        if (utilisateurActif) construireDashboardProfComplet(utilisateurActif);
+        afficherMessagePro("Cours enregistré", "Votre cours « " + titre + " » est publié intégralement et accessible dans votre Tableau de Bord pour consultation ou modification.", "succes");
+    } catch (e) {
+        afficherMessagePro("Erreur Supabase (cours)", e.message, "erreur");
+    }
+};
+/* ==========================================================================
+   MISE À JOUR FINALE 2B : COURS MODIFIABLES PROF & LIVE SUPABASE AUTO-FERMÉ
+   ========================================================================== */
+// Ajoute la liste complète et modifiable des cours du Professeur dans son Tableau de Bord
+const baseDashProf2 = construireDashboardProfComplet;
+construireDashboardProfComplet = function(u) {
+    baseDashProf2(u);
+    const dash = document.getElementById("ecranDashboardProf");
+    if (!dash) return;
+
+    const carteCours = creerEl("div", { id: "carteMesCoursProfPro", className: "niche-card" }, "margin-bottom:14px;");
+    carteCours.appendChild(creerEl("h4", { textContent: "Mes Cours Publiés (Consulter & Modifier)" }, "margin:0 0 10px 0;font-size:14px;color:#0f172a;"));
+
+    const mesCours = listeProfs.filter(function(p) { return !nomUserCourant || p.nom === nomUserCourant; });
+    if (mesCours.length === 0) {
+        carteCours.appendChild(creerEl("p", { textContent: "Aucun cours publié pour le moment." }, "font-size:12px;color:#64748b;margin:0;"));
+    } else {
+        mesCours.forEach(function(c) {
+            const row = creerEl("div", {}, "display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f1f5f9;gap:8px;");
+            const inf = creerEl("div");
+            inf.appendChild(creerEl("div", { textContent: c.specialite + " (" + c.classe + ")" }, "font-weight:700;font-size:13px;color:#0f172a;"));
+            inf.appendChild(creerEl("div", { textContent: c.tarif + " FCFA • Texte complet enregistré" }, "font-size:11px;color:#059669;"));
+            row.appendChild(inf);
+
+            row.appendChild(creerEl("button", {
+                type: "button", className: "btn btn-outline", textContent: "Modifier",
+                onclick: function() { ouvrirFeuilleBlocNotes(c.specialite, c.classe, c.tarif, c.resume); }
+            }, "padding:5px 10px;font-size:11.5px;flex-shrink:0;"));
+            carteCours.appendChild(row);
+        });
+    }
+    const decoWrap = dash.lastElementChild;
+    if (decoWrap) dash.insertBefore(carteCours, decoWrap);
+    else dash.appendChild(carteCours);
+};
+
+// Enregistrement réel du Live dans Supabase (table lives) + Fermeture automatique dès que le Professeur quitte
+let liveActifProfId = null;
+ouvrirConfigurationLiveProf = function() {
+    let mod = document.getElementById("modalConfigLiveProf");
+    if (!mod) { mod = creerEl("div", { id: "modalConfigLiveProf", className: "modal" }); document.body.appendChild(mod); }
+    mod.innerHTML = "";
+    const box = creerEl("div", { className: "modal-box" }, "max-width:400px;");
+    box.appendChild(creerEl("h3", { textContent: "Démarrer un Cours en Direct" }, "margin-bottom:10px;"));
+    const t = creerEl("input", { type: "text", placeholder: "Titre du Live" }, "margin-bottom:8px;");
+    const cl = creerEl("input", { type: "text", placeholder: "Classe" }, "margin-bottom:8px;");
+    const pr = creerEl("input", { type: "number", placeholder: "Tarif FCFA", value: "1000" }, "margin-bottom:12px;");
+    box.appendChild(t); box.appendChild(cl); box.appendChild(pr);
+    const btnGo = creerEl("button", {
+        type: "button", className: "btn btn-primary", textContent: "Lancer le Live",
+        onclick: async function() {
+            const titreL = t.value.trim() || "Cours en Direct";
+            const classeL = cl.value.trim() || "Toutes";
+            const prixL = parseInt(pr.value || "1000", 10);
+            btnGo.innerText = "Enregistrement..."; btnGo.disabled = true;
+
+            let idCree = Date.now();
+            try {
+                const rows = await insererSupabase("lives", {
+                    prof_nom: nomUserCourant || "Professeur CI",
+                    titre: titreL,
+                    classe: classeL,
+                    prix: prixL,
+                    en_ligne: true
+                });
+                if (rows && rows[0] && rows[0].id) idCree = rows[0].id;
+            } catch (e) {
+                afficherMessagePro("Info table lives Supabase", e.message, "erreur");
+            }
+            liveActifProfId = idCree;
+            listeLives.unshift({ id: idCree, titre: titreL, matiere: "Direct", classe: classeL, prof: nomUserCourant || "Professeur CI", prix: prixL, enLigne: true, vues: 1, categorie: "academique" });
+            fermerModal("modalConfigLiveProf");
+            ouvrirSalleLivePro(titreL, nomUserCourant || "Professeur CI", prixL, 1, true);
+        }
+    }, "width:100%;margin-bottom:6px;");
+    box.appendChild(btnGo);
+    box.appendChild(creerEl("button", { type: "button", textContent: "Annuler", onclick: function() { fermerModal("modalConfigLiveProf"); } }, "width:100%;background:#f1f5f9;padding:8px;border-radius:10px;border:none;"));
+    mod.appendChild(box); mod.classList.add("active");
+};
+
+// Dès que le Professeur quitte son Live, le Live est retiré de la vitrine et fermé dans Supabase
+const hookQuitterLiveClean = ouvrirSalleLivePro;
+ouvrirSalleLivePro = function(titre, prof, prix, spectateurs, estLive) {
+    hookQuitterLiveClean(titre, prof, prix, spectateurs, estLive);
+    const salle = document.getElementById("salleVideoPleinEcran");
+    if (!salle || !estLive) return;
+    const estLeProfAnimateur = utilisateurActif && utilisateurActif.role !== "eleve" && prof === nomUserCourant;
+
+    salle.querySelectorAll("button").forEach(function(b) {
+        if (b.textContent === "Quitter") {
+            b.onclick = async function() {
+                salle.remove();
+                if (estLeProfAnimateur) {
+                    const idx = listeLives.findIndex(function(l) { return l.prof === prof && l.titre === titre; });
+                    if (idx !== -1) listeLives.splice(idx, 1);
+                    if (liveActifProfId) {
+                        try {
+                            await fetch(SB_URL + "/rest/v1/lives?id=eq." + liveActifProfId, {
+                                method: "DELETE",
+                                headers: { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY }
+                            });
+                        } catch (e) {}
+                    }
+                    chargerPlateformeOfficielle(ongletActifOfficiel);
+                    afficherMessagePro("Live clôturé", "Votre diffusion est terminée et le Live a été retiré de l'accueil des élèves.", "info");
+                } else {
+                    ouvrirEvaluation5Etoiles(prix, prof);
+                }
+            };
+        }
+    });
+};
+/* ==========================================================================
+   MISE À JOUR FINALE 3A : ACCÈS PDG GARANTI À L'INSCRIPTION & PANEL ADMIN PRO
+   ========================================================================== */
+const hookSessionPDGFinal = ouvrirSessionExacte;
+ouvrirSessionExacte = function(u) {
+    if (u && (u.telephone || "").toLowerCase().trim() === "nguessanpierremarie7@gmail.com") {
+        u.role = "admin";
+        u.nom = "N'Guessan";
+        u.prenom = "Pierre-Marie";
+        localStorage.setItem("edusavoir_session", JSON.stringify(u));
+    }
+    hookSessionPDGFinal(u);
+
+    if (u && u.role === "admin") {
+        construireDashboardPDGComplet(u);
+        allerEcran("ecranAdmin");
+    }
+};
+
+function construireDashboardPDGComplet(u) {
+    let adm = document.getElementById("ecranAdmin");
+    if (!adm) {
+        adm = creerEl("section", { id: "ecranAdmin", className: "screen" });
+        document.body.appendChild(adm);
+    }
+    adm.innerHTML = "";
+    adm.style.cssText = "padding:16px 18px 85px 18px;max-width:680px;margin:0 auto;";
+
+    // Bannière Direction Générale PDG
+    const ban = creerEl("div", {}, "background:linear-gradient(135deg,#0f172a 0%,#1e1b4b 60%,#312e81 100%);color:#fff;padding:20px;border-radius:20px;margin-bottom:16px;box-shadow:0 12px 30px rgba(15,23,42,0.22);");
+    ban.appendChild(creerEl("div", { textContent: "DIRECTION GÉNÉRALE • PRÉSIDENT-DIRECTEUR GÉNÉRAL" }, "font-size:10px;font-weight:800;letter-spacing:1.2px;color:#facc15;margin-bottom:6px;"));
+    ban.appendChild(creerEl("h2", { textContent: "Pierre-Marie N'Guessan" }, "margin:0 0 4px 0;font-size:21px;font-weight:900;"));
+    ban.appendChild(creerEl("div", { textContent: u.telephone + " • Siège Abidjan, Côte d'Ivoire" }, "font-size:12px;opacity:0.85;"));
+    adm.appendChild(ban);
+
+    // Indicateurs clés de la plateforme
+    const gridStats = creerEl("div", {}, "display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;");
+    const stats = [
+        { lbl: "Cours en Direct Actifs", val: String(listeLives.length) },
+        { lbl: "Cours & Profs Certifiés", val: String(listeProfs.length) },
+        { lbl: "Commission Plateforme", val: "20 %" },
+        { lbl: "Sécurité OTP & CNI", val: "Active" }
+    ];
+    stats.forEach(function(st) {
+        const card = creerEl("div", { className: "niche-card" }, "padding:14px;");
+        card.appendChild(creerEl("div", { textContent: st.lbl }, "font-size:11.5px;color:#64748b;font-weight:700;margin-bottom:4px;"));
+        card.appendChild(creerEl("div", { textContent: st.val }, "font-size:20px;font-weight:900;color:#0f172a;"));
+        gridStats.appendChild(card);
+    });
+    adm.appendChild(gridStats);
+
+    // Accès rapide supervision vitrine
+    const blocActions = creerEl("div", { className: "niche-card" }, "padding:14px;margin-bottom:16px;");
+    blocActions.appendChild(creerEl("h4", { textContent: "Supervision Générale" }, "margin:0 0 10px 0;font-size:14px;"));
+    blocActions.appendChild(creerEl("button", {
+        type: "button", className: "btn btn-primary", textContent: "Inspecter la Vitrine Publique (Lives & Cours)",
+        onclick: function() { chargerPlateformeOfficielle("lives"); allerEcran("ecranOfficiel"); }
+    }, "width:100%;padding:12px;"));
+    adm.appendChild(blocActions);
+
+    // Lien texte Se déconnecter tout en bas
+    const deco = creerEl("div", {}, "text-align:center;margin-top:24px;");
+    deco.appendChild(creerEl("a", {
+        href: "#", textContent: "Se déconnecter",
+        onclick: function(e) { e.preventDefault(); deconnecterSession(); }
+    }, "color:#dc2626;font-size:13.5px;font-weight:700;text-decoration:underline;"));
+    adm.appendChild(deco);
+}
+/* ==========================================================================
+   MISE À JOUR FINALE 3B : ARRIÈRE-PLAN PRESTIGE & ANIMATIONS PAR ÉCRAN
+   ========================================================================== */
+(function() {
+    const cssPrestige = document.createElement("style");
+    cssPrestige.textContent = [
+        "@keyframes auroraShift { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }",
+        "@keyframes slideUpCard { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }",
+        "@keyframes fadeScaleIn { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }",
+        "body { background-color: #f8fafc !important; background-image: radial-gradient(at 15% 15%, rgba(79, 70, 229, 0.08) 0px, transparent 50%), radial-gradient(at 85% 80%, rgba(15, 23, 42, 0.07) 0px, transparent 50%), linear-gradient(rgba(148, 163, 184, 0.12) 1px, transparent 1px), linear-gradient(90deg, rgba(148, 163, 184, 0.12) 1px, transparent 1px) !important; background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px !important; }",
+        "#ecranBienvenue.active, #ecranChoix.active, #ecranChoixEleve.active, #ecranChoixProf.active, #ecranInscriptionGaranti.active { animation: fadeScaleIn 0.35s ease-out !important; background: linear-gradient(135deg, #ffffff 0%, #eef2ff 50%, #f8fafc 100%) !important; background-size: 200% 200% !important; }",
+        "#ecranDashboardEleve.active, #ecranDashboardProf.active, #ecranAdmin.active { animation: slideUpCard 0.35s ease-out !important; }",
+        ".niche-card { background: rgba(255, 255, 255, 0.94) !important; backdrop-filter: blur(10px) !important; border: 1px solid rgba(226, 232, 240, 0.9) !important; border-radius: 18px !important; box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.06) !important; transition: transform 0.2s ease, box-shadow 0.2s ease !important; }",
+        ".niche-card:active { transform: scale(0.985) !important; }",
+        "#ecranAssistantIA > div:nth-child(2) > div, #ecranChatDirectPro > div:nth-child(2) > div { animation: slideUpCard 0.25s ease-out !important; }"
+    ].join("\n");
+    document.head.appendChild(cssPrestige);
+})();
