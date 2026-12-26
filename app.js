@@ -3499,3 +3499,437 @@ construireDashboardPDGComplet = function(u) {
 };
 
 chargerTousCoursSupabase();
+
+
+/* ==========================================================================
+   CORRECTIF GLOBAL 1/3 : PROPORTIONS PC, SCROLL & FILTRAGE STRICT PAR CLASSE
+   ========================================================================== */
+(function() {
+    const cssProPC = document.createElement("style");
+    cssProPC.textContent = [
+        "html, body { overflow-y: auto !important; -webkit-overflow-scrolling: touch !important; height: auto !important; }",
+        "@media (min-width: 769px) { #ecranOfficiel, #ecranDashboardProf, #ecranDashboardEleve, #ecranAdmin, #ecranNouveauCoursPro, #ecranPortefeuilleProfPro { max-width: 740px !important; margin: 0 auto !important; left: 0 !important; right: 0 !important; } }",
+        "#ecranOfficiel.active { display: block !important; overflow-y: auto !important; padding-bottom: 90px !important; }"
+    ].join("\n");
+    document.head.appendChild(cssProPC);
+})();
+
+// 1. Mémorise le niveau exact du Professeur (Collège vs Lycée) lors de l'inscription et dans Supabase
+const hookPrepProfCycle = preparerInscriptionProf;
+preparerInscriptionProf = function(type, cursus) {
+    hookPrepProfCycle(type, cursus);
+    const c = (cursus || "").toLowerCase();
+    if (c.includes("collège") || c.includes("college")) {
+        profDraft.cycle = "Collège";
+        profDraft.enseignement = "Enseignement Général • Collège";
+    } else if (c.includes("lycée") || c.includes("lycee")) {
+        profDraft.cycle = "Lycée";
+        profDraft.enseignement = "Enseignement Général • Lycée";
+    } else if (type === "prof_social") {
+        profDraft.cycle = "Formation";
+        profDraft.enseignement = "Formation & Coaching";
+    } else {
+        profDraft.cycle = "Lycée";
+        profDraft.enseignement = "Enseignement Technique / Supérieur";
+    }
+};
+
+// Sauvegarde aussi le cycle dans bio lors de la validation OTP Prof
+const hookEtapeProfCycle = afficherEtapeProf;
+afficherEtapeProf = function(etape, zone) {
+    if (etape === 5 && profDraft.enseignement && (!profDraft.bio || !profDraft.bio.includes("Enseignement"))) {
+        profDraft.bio = profDraft.enseignement + " | " + (profDraft.bio || "");
+    }
+    hookEtapeProfCycle(etape, zone);
+};
+
+// 2. Sélecteur de classe strictement limité au niveau du Professeur (Collège ne voit pas Lycée)
+ouvrirChoixPublicationCours = function() {
+    let sec = document.getElementById("ecranNouveauCoursPro");
+    if (!sec) {
+        sec = creerEl("section", { id: "ecranNouveauCoursPro", className: "screen" });
+        document.body.appendChild(sec);
+    }
+    sec.innerHTML = "";
+    sec.style.cssText = "position:fixed;inset:0;width:100vw;height:100dvh;background:#f8fafc;z-index:99995;padding:16px 18px;box-sizing:border-box;overflow-y:auto;display:flex;flex-direction:column;";
+
+    const top = creerEl("div", {}, "display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;");
+    top.appendChild(creerEl("button", { type: "button", className: "btn btn-outline", textContent: "← Retour", onclick: function() { sec.style.display = "none"; allerEcran("ecranDashboardProf"); } }, "padding:7px 14px;font-size:12px;"));
+    const lg = creerEl("div"); lg.innerHTML = LOGO_ACADEMIQUE;
+    top.appendChild(lg);
+    sec.appendChild(top);
+
+    sec.appendChild(creerEl("h2", { textContent: "Créer & Publier un Cours" }, "margin:0 0 6px 0;font-size:19px;color:#0f172a;"));
+    const u = utilisateurActif || {};
+    const bioTxt = (u.bio || profDraft.enseignement || "").toLowerCase();
+    const estCollege = bioTxt.includes("collège") || bioTxt.includes("college");
+    const estLycee = bioTxt.includes("lycée") || bioTxt.includes("lycee");
+
+    const formCard = creerEl("div", { className: "niche-card" }, "padding:16px;display:flex;flex-direction:column;gap:12px;");
+    const inpTitre = creerEl("input", { type: "text", placeholder: "Titre du cours (ex: Développement et Factorisation)" }, "padding:12px;border-radius:10px;border:1.5px solid #cbd5e1;");
+
+    // Menu déroulant strict selon le niveau du professeur
+    const selClasse = creerEl("select", {}, "padding:12px;border-radius:10px;border:1.5px solid #cbd5e1;background:#fff;");
+    let optionsClasses = [];
+    if (estCollege) {
+        optionsClasses = ["6ème", "5ème", "4ème", "3ème", "Tout le Collège"];
+    } else if (estLycee) {
+        optionsClasses = ["2nde A", "2nde C", "1ère A", "1ère C", "1ère D", "Terminale A", "Terminale C", "Terminale D", "Tout le Lycée"];
+    } else {
+        optionsClasses = ["6ème", "5ème", "4ème", "3ème", "2nde A", "2nde C", "1ère D", "Terminale A", "Terminale C", "Terminale D", "Technique / BTS", "Tout le Collège", "Tout le Lycée"];
+    }
+    optionsClasses.forEach(function(cl) {
+        selClasse.appendChild(creerEl("option", { value: cl, textContent: "Classe : " + cl }));
+    });
+
+    const inpPrix = creerEl("input", { type: "number", placeholder: "Tarif en FCFA", value: "1000" }, "padding:12px;border-radius:10px;border:1.5px solid #cbd5e1;");
+    formCard.appendChild(inpTitre);
+    formCard.appendChild(selClasse);
+    formCard.appendChild(inpPrix);
+
+    const rowOpt = creerEl("div", {}, "display:flex;justify-content:space-around;align-items:center;padding:14px 4px;border-top:1px solid #e2e8f0;margin-top:4px;gap:10px;");
+    function creerRadioLien(label, fn) {
+        const a = creerEl("a", { href: "#", onclick: function(e) { e.preventDefault(); r.style.background = "#4f46e5"; setTimeout(fn, 100); } }, "display:inline-flex;align-items:center;gap:8px;color:#0f172a;font-weight:800;font-size:13.5px;text-decoration:underline;");
+        const r = creerEl("span", {}, "width:15px;height:15px;border-radius:50%;border:2px solid #4f46e5;display:inline-block;");
+        a.appendChild(r); a.appendChild(document.createTextNode(label));
+        return a;
+    }
+
+    const filePdf = creerEl("input", { type: "file", accept: ".pdf" }, "display:none;");
+    filePdf.onchange = async function() {
+        const f = filePdf.files && filePdf.files.item(0);
+        if (!f) return;
+        sec.style.display = "none";
+        await publierCoursDB(inpTitre.value.trim() || f.name, selClasse.value, parseInt(inpPrix.value || "1000", 10), "DOCUMENT PDF OFFICIEL : " + f.name);
+        allerEcran("ecranDashboardProf");
+    };
+    formCard.appendChild(filePdf);
+
+    rowOpt.appendChild(creerRadioLien("Rédiger le cours", function() {
+        sec.style.display = "none";
+        ouvrirFeuilleBlocNotes(inpTitre.value.trim() || "Cours Officiel", selClasse.value, parseInt(inpPrix.value || "1000", 10));
+    }));
+    rowOpt.appendChild(creerRadioLien("Publier par PDF", function() { filePdf.click(); }));
+    formCard.appendChild(rowOpt);
+    sec.appendChild(formCard);
+
+    sec.style.display = "flex";
+    sec.classList.add("active");
+};
+
+// 3. Filtrage strict côté Élève : un élève de 3ème ne voit QUE les cours de 3ème ou "Tout le Collège"
+function coursCorrespondAClasseEleve(classeCours, classeEleve) {
+    if (!classeEleve) return true;
+    const cc = (classeCours || "").toLowerCase();
+    const ce = (classeEleve || "").toLowerCase();
+    if (cc.includes("toutes")) return true;
+    if (cc.includes("tout le collège") || cc.includes("tout le college")) {
+        return ce.includes("6") || ce.includes("5") || ce.includes("4") || ce.includes("3");
+    }
+    if (cc.includes("tout le lycée") || cc.includes("tout le lycee")) {
+        return ce.includes("2nde") || ce.includes("1ère") || ce.includes("1ere") || ce.includes("term");
+    }
+    const numE = ce.replace(/[^0-9a-z]/g, "").slice(0, 3);
+    return cc.includes(ce) || (numE && cc.includes(numE));
+}
+
+const baseVitrineFiltre = chargerPlateformeOfficielle;
+chargerPlateformeOfficielle = function(filtreMode) {
+    baseVitrineFiltre(filtreMode);
+    if (!utilisateurActif || utilisateurActif.role !== "eleve") return;
+    if (ongletActifOfficiel === "services_coachs" || ongletActifOfficiel === "lives") return;
+
+    const zone = document.getElementById("vitrineOfficiellePro");
+    if (!zone) return;
+    const grille = zone.querySelector("div[style*='grid-template-columns']");
+    if (!grille) return;
+    grille.innerHTML = "";
+
+    const maClasse = utilisateurActif.classe_filiere || "";
+    const coursPourMoi = listeProfs.filter(function(p) {
+        return p.categorie !== "social" && coursCorrespondAClasseEleve(p.classe, maClasse);
+    });
+
+    if (coursPourMoi.length === 0) {
+        grille.style.display = "block";
+        grille.appendChild(creerEl("p", { textContent: "Aucun cours disponible pour votre classe (" + maClasse + ") pour le moment." }, "text-align:center;color:#64748b;padding:24px;font-size:13px;"));
+        return;
+    }
+
+    coursPourMoi.forEach(function(p) {
+        const c = creerEl("div", { className: "niche-card" }, "padding:10px;");
+        const ban = creerEl("div", { className: "banniere-cours-pro" }, "height:48px;background:linear-gradient(135deg,#1e1b4b,#4f46e5);border-radius:10px;margin-bottom:8px;padding:6px 10px;display:flex;align-items:center;justify-content:space-between;color:#fff;");
+        ban.innerHTML = '<span style="font-size:10px;font-weight:800;color:#facc15;">' + esc(p.classe) + '</span>';
+        c.appendChild(ban);
+        c.appendChild(creerEl("div", { textContent: p.nom + " • " + (p.enLigne ? "En ligne" : "Hors ligne") }, "font-weight:800;font-size:12px;color:" + (p.enLigne ? "#059669" : "#64748b") + ";margin-bottom:4px;"));
+        c.appendChild(creerEl("div", { textContent: p.specialite }, "font-weight:700;font-size:12px;margin-bottom:6px;"));
+        const bas = creerEl("div", {}, "display:flex;justify-content:space-between;align-items:center;border-top:1px solid #f1f5f9;padding-top:6px;");
+        bas.appendChild(creerEl("strong", { textContent: p.tarif + " F" }, "font-size:12px;"));
+        bas.appendChild(creerEl("button", { type: "button", className: "btn btn-outline", textContent: "Ouvrir", onclick: function() { ouvrirEspaceCoursPrive(p); } }, "padding:5px 10px;font-size:11px;"));
+        c.appendChild(bas);
+        grille.appendChild(c);
+    });
+};
+/* ==========================================================================
+   CORRECTIF GLOBAL 2/3 : CRÉDIT PROF SUPABASE & CHAT TEMPS RÉEL PC <-> MOBILE
+   ========================================================================== */
+async function crediterProfesseurDansSupabase(nomProfComplet, montantGain) {
+    if (!nomProfComplet || !montantGain) return;
+    try {
+        const prenomSeul = nomProfComplet.split(" ")[0].trim();
+        const res = await fetch(SB_URL + "/rest/v1/utilisateurs?prenom=ilike." + encodeURIComponent(prenomSeul) + "&select=*", {
+            headers: { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY }
+        });
+        const rows = await res.json();
+        const profRow = Array.isArray(rows) ? rows.find(function(r) { return r.role !== "eleve"; }) : null;
+        if (profRow && profRow.telephone) {
+            const nouveauSoldeProf = (profRow.solde || 0) + montantGain;
+            await fetch(SB_URL + "/rest/v1/utilisateurs?telephone=eq." + encodeURIComponent(profRow.telephone), {
+                method: "PATCH",
+                headers: { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json" },
+                body: JSON.stringify({ solde: nouveauSoldeProf })
+            });
+        }
+    } catch (e) {}
+}
+
+// Déclenche le crédit réel au professeur dès qu'un élève paie un cours privé
+const baseLectureCredit = lancerLectureCoursPrive;
+lancerLectureCoursPrive = function(prof) {
+    const soldeAvant = soldeEleve;
+    baseLectureCredit(prof);
+    if (soldeEleve < soldeAvant) {
+        const gainNet = Math.round(prof.tarif * 0.80);
+        crediterProfesseurDansSupabase(prof.nom, gainNet);
+        synchroniserProfilSupabase({ solde: soldeEleve });
+    }
+};
+
+// Déclenche aussi le crédit réel au professeur dès qu'un élève paie un Live
+const basePayerLiveCredit = payerEtOuvrirSeance;
+payerEtOuvrirSeance = function(titre, prof, prix, spectateurs, estLive) {
+    const soldeAvant = soldeEleve;
+    basePayerLiveCredit(titre, prof, prix, spectateurs, estLive);
+    if (soldeEleve < soldeAvant) {
+        const gainNet = Math.round(prix * 0.80);
+        crediterProfesseurDansSupabase(prof, gainNet);
+        synchroniserProfilSupabase({ solde: soldeEleve });
+    }
+};
+
+// Chat Direct temps réel PC <-> Téléphone via Supabase + Barre de saisie fixée tout en bas
+let intervalChatSync = null;
+ouvrirChatDirect = function(nomCible, ecranRetour) {
+    if (intervalChatSync) { clearInterval(intervalChatSync); intervalChatSync = null; }
+    let sec = document.getElementById("ecranChatDirectPro");
+    if (!sec) {
+        sec = creerEl("section", { id: "ecranChatDirectPro", className: "screen" });
+        document.body.appendChild(sec);
+    }
+    sec.innerHTML = "";
+    sec.style.cssText = "position:fixed;inset:0;width:100vw;height:100dvh;background:#f8fafc;z-index:999999;display:flex;flex-direction:column;justify-content:space-between;box-sizing:border-box;overflow:hidden;";
+
+    const moi = nomUserCourant || "Membre";
+    const salleId = [moi.toLowerCase().trim(), (nomCible || "").toLowerCase().trim()].sort().join("__");
+
+    const top = creerEl("div", {}, "flex-shrink:0;display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid #e2e8f0;background:#ffffff;z-index:2;");
+    top.appendChild(creerEl("button", {
+        type: "button", className: "btn btn-outline", textContent: "← Retour",
+        onclick: function() {
+            if (intervalChatSync) { clearInterval(intervalChatSync); intervalChatSync = null; }
+            window.scrollTo(0, 0);
+            sec.classList.remove("active");
+            sec.style.display = "none";
+            if (ecranRetour) allerEcran(ecranRetour);
+        }
+    }, "padding:6px 12px;font-size:12px;"));
+    top.appendChild(creerEl("strong", { textContent: nomCible }, "font-size:14.5px;color:#0f172a;"));
+    top.appendChild(creerEl("span", { textContent: "En direct" }, "font-size:11px;font-weight:800;color:#10b981;"));
+    sec.appendChild(top);
+
+    const fil = creerEl("div", {}, "flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 14px 90px 14px;display:flex;flex-direction:column;gap:8px;min-height:0;");
+    sec.appendChild(fil);
+
+    async function rafraichirMessagesSupabase() {
+        try {
+            const res = await fetch(SB_URL + "/rest/v1/messages?salle=eq." + encodeURIComponent(salleId) + "&select=*&order=id.asc", {
+                headers: { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY }
+            });
+            if (!res.ok) return;
+            const msgs = await res.json();
+            if (!Array.isArray(msgs)) return;
+            const etaitEnBas = (fil.scrollHeight - fil.scrollTop - fil.clientHeight) < 80;
+            fil.innerHTML = "";
+            msgs.forEach(function(m) {
+                const estMoi = (m.expediteur || "") === moi;
+                const b = creerEl("div", {}, "align-self:" + (estMoi ? "flex-end" : "flex-start") + ";background:" + (estMoi ? "#4f46e5" : "#ffffff") + ";color:" + (estMoi ? "#ffffff" : "#0f172a") + ";border:" + (estMoi ? "none" : "1px solid #cbd5e1") + ";padding:9px 13px;border-radius:15px;font-size:13.5px;max-width:80%;box-shadow:0 2px 8px rgba(15,23,42,0.05);");
+                b.textContent = m.contenu || "";
+                fil.appendChild(b);
+            });
+            if (etaitEnBas) fil.scrollTop = fil.scrollHeight;
+        } catch (e) {}
+    }
+
+    const bar = creerEl("div", {}, "position:fixed;bottom:0;left:0;right:0;display:flex;gap:8px;padding:10px 14px;border-top:1px solid #e2e8f0;background:#ffffff;z-index:1000000;box-sizing:border-box;");
+    const inp = creerEl("input", { type: "text", placeholder: "Écrire un message à " + nomCible + "..." }, "margin:0;flex:1;padding:11px 14px;border-radius:999px;border:1.5px solid #cbd5e1;background:#f8fafc;");
+    const btnS = creerEl("button", {
+        type: "button", className: "btn btn-primary",
+        onclick: async function() {
+            const val = inp.value.trim();
+            if (!val) return;
+            inp.value = "";
+            fil.appendChild(creerEl("div", { textContent: val }, "align-self:flex-end;background:#4f46e5;color:#fff;padding:9px 13px;border-radius:15px;font-size:13.5px;max-width:80%;"));
+            fil.scrollTop = fil.scrollHeight;
+            try {
+                await insererSupabase("messages", { salle: salleId, expediteur: moi, destinataire: nomCible, contenu: val });
+            } catch (e) {}
+            rafraichirMessagesSupabase();
+        }
+    }, "width:44px;height:44px;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;flex-shrink:0;");
+    btnS.innerHTML = SVG_ICONS.send;
+    bar.appendChild(inp); bar.appendChild(btnS);
+    sec.appendChild(bar);
+
+    sec.style.display = "flex";
+    sec.classList.add("active");
+    rafraichirMessagesSupabase();
+    intervalChatSync = setInterval(rafraichirMessagesSupabase, 3000);
+};
+/* ==========================================================================
+   CORRECTIF GLOBAL 3/3 : PALETTE MATHS COMPLÈTE, IA RÉACTIVES & SERVICE CLIENT
+   ========================================================================== */
+// 1. Endpoint API IA corrigé (/prompt/) pour que Kélian et Soren répondent réellement
+interrogerVraieIA = async function(promptUtilisateur, roleSysteme) {
+    try {
+        const requete = roleSysteme + "\n\nMessage de l'utilisateur : " + promptUtilisateur;
+        const res = await fetch("https://pollinations.ai" + encodeURIComponent(requete));
+        if (res.ok) {
+            const txt = await res.text();
+            if (txt && txt.trim().length > 2 && !txt.includes("<!DOCTYPE")) return txt.trim();
+        }
+    } catch (e) {}
+    return construireContenuIAProf(promptUtilisateur, "EduSavoir CI", "Programme Officiel");
+};
+
+// 2. Palette Mathématique & Fonctions complète dans l'éditeur Bloc-Notes + Soren réactif
+const hookMathsComplet = ouvrirFeuilleBlocNotes;
+ouvrirFeuilleBlocNotes = function(titre, classe, prix, contenuExistant) {
+    hookMathsComplet(titre, classe, prix, contenuExistant);
+    const ed = document.getElementById("editeurDocumentOfficiel");
+    if (!ed) return;
+    const zoneRiche = ed.querySelector("div[contenteditable='true']");
+    const barMaths = ed.children[2];
+    if (barMaths && zoneRiche) {
+        barMaths.innerHTML = "";
+        const tousSymbolesMaths = [
+            "x²", "x³", "xⁿ", "√", "∛", "π", "∞", "±", "×", "÷",
+            "≠", "≈", "≡", "≤", "≥", "<", ">", "∈", "∉", "⊂",
+            "∪", "∩", "∅", "∀", "∃", "⇒", "⇔", "∑", "∏", "∫",
+            "∂", "Δ", "α", "β", "γ", "θ", "λ", "μ", "σ", "Ω",
+            "°", "∠", "⊥", "∥", "ℝ", "ℕ", "ℤ", "ℚ",
+            "f(x)", "sin(x)", "cos(x)", "tan(x)", "ln(x)", "log(x)", "exp(x)", "lim(x→∞)"
+        ];
+        tousSymbolesMaths.forEach(function(sym) {
+            barMaths.appendChild(creerEl("button", {
+                type: "button", textContent: sym,
+                onclick: function() {
+                    document.execCommand("insertText", false, sym);
+                    zoneRiche.focus();
+                }
+            }, "background:#fff;border:1px solid #c7d2fe;border-radius:6px;padding:4px 7px;font-size:11.5px;font-weight:700;cursor:pointer;"));
+        });
+    }
+
+    // Rebranche Soren sur le bon moteur IA
+    const btnSoren = Array.from(ed.querySelectorAll("button")).find(function(b) { return b.textContent === "IA" || b.textContent === "Soren"; });
+    if (btnSoren && zoneRiche) {
+        btnSoren.textContent = "Soren";
+        btnSoren.onclick = function() {
+            let pop = document.getElementById("popSorenProf");
+            if (pop) { pop.remove(); return; }
+            pop = creerEl("div", { id: "popSorenProf" }, "position:fixed;bottom:84px;right:18px;width:330px;max-width:90vw;background:#0f172a;color:#fff;padding:14px;border-radius:18px;box-shadow:0 14px 36px rgba(0,0,0,0.45);z-index:100001;");
+            pop.appendChild(creerEl("div", { textContent: "Soren • Assistant Pédagogique IA" }, "font-weight:800;font-size:13px;color:#facc15;margin-bottom:6px;"));
+            const zoneRep = creerEl("div", { textContent: "Posez votre question ou demandez un cours, un schéma ou un exercice corrigé sur « " + titre + " »." }, "background:rgba(255,255,255,0.08);padding:10px;border-radius:10px;font-size:12.5px;max-height:170px;overflow-y:auto;margin-bottom:8px;white-space:pre-line;line-height:1.5;");
+            pop.appendChild(zoneRep);
+            const inpQ = creerEl("input", { type: "text", placeholder: "Votre question à Soren..." }, "width:100%;box-sizing:border-box;padding:9px;border-radius:8px;border:none;margin-bottom:8px;font-size:12.5px;");
+            pop.appendChild(inpQ);
+
+            const rBtns = creerEl("div", {}, "display:flex;gap:6px;");
+            const btnAsk = creerEl("button", {
+                type: "button", textContent: "Envoyer",
+                onclick: async function() {
+                    const q = inpQ.value.trim();
+                    if (!q) return;
+                    zoneRep.textContent = "Soren rédige votre réponse...";
+                    btnAsk.disabled = true;
+                    const consigne = "Tu es Soren, l'assistant pédagogique officiel des enseignants sur EduSavoir CI (Côte d'Ivoire). Réponds précisément, sans erreur et de manière structurée à la demande pour le cours '" + titre + "' (" + classe + ").";
+                    const rep = await interrogerVraieIA(q, consigne);
+                    zoneRep.textContent = rep;
+                    btnAsk.disabled = false;
+                }
+            }, "flex:1;background:#4f46e5;color:#fff;border:none;padding:8px;border-radius:8px;font-weight:700;font-size:12px;");
+            rBtns.appendChild(btnAsk);
+            rBtns.appendChild(creerEl("button", {
+                type: "button", textContent: "Insérer",
+                onclick: function() {
+                    zoneRiche.innerHTML += "<br><div>" + zoneRep.textContent.replace(/\n/g, "<br>") + "</div><br>";
+                    pop.remove();
+                }
+            }, "flex:1;background:#10b981;color:#fff;border:none;padding:8px;border-radius:8px;font-weight:700;font-size:12px;"));
+            rBtns.appendChild(creerEl("button", { type: "button", textContent: "✕", onclick: function() { pop.remove(); } }, "background:rgba(255,255,255,0.15);color:#fff;border:none;padding:8px 10px;border-radius:8px;font-size:12px;"));
+            pop.appendChild(rBtns);
+            document.body.appendChild(pop);
+        };
+    }
+};
+
+// 3. Affiche le type d'enseignement exact (Collège vs Lycée) dans Mes Coordonnées du Tableau de Bord Prof
+const hookDashCycleExact = construireDashboardProfComplet;
+construireDashboardProfComplet = function(u) {
+    hookDashCycleExact(u);
+    const dash = document.getElementById("ecranDashboardProf");
+    if (!dash) return;
+    const bioTxt = (u.bio || profDraft.enseignement || "").toLowerCase();
+    let libelleCycle = "Enseignement Général • Collège / Lycée";
+    if (bioTxt.includes("collège") || bioTxt.includes("college")) libelleCycle = "Enseignement Général • Collège";
+    else if (bioTxt.includes("lycée") || bioTxt.includes("lycee")) libelleCycle = "Enseignement Général • Lycée";
+    else if (u.role === "prof_social") libelleCycle = "Formation & Coaching";
+
+    dash.querySelectorAll("div").forEach(function(row) {
+        if (row.firstElementChild && row.firstElementChild.textContent === "Type d'enseignement" && row.lastElementChild) {
+            row.lastElementChild.textContent = libelleCycle;
+        }
+    });
+};
+
+// 4. Réponses Support Client confidentielles signées "EduSavoir-CI (Service Client)"
+const hookPDGConfidentiel = construireDashboardPDGComplet;
+construireDashboardPDGComplet = function(u) {
+    hookPDGConfidentiel(u);
+    const adm = document.getElementById("ecranAdmin");
+    if (!adm) return;
+    const tickets = JSON.parse(localStorage.getItem("edusavoir_tickets_pdg") || "[]");
+    const btns = adm.querySelectorAll("button");
+    let idxTicket = 0;
+    btns.forEach(function(b) {
+        if (b.textContent === "Répondre par Email" && tickets[idxTicket]) {
+            const tk = tickets[idxTicket];
+            b.onclick = function() {
+                const sujet = "EduSavoir-CI (Service Client) — Réponse à votre signalement";
+                const corps = "Bonjour " + tk.nom + ",\n\nSuite à votre signalement sur notre plateforme :\n\n[Votre réponse ici]\n\nCordialement,\nEduSavoir-CI (Service Client)\nPlateforme Éducative de Côte d'Ivoire";
+                window.location.href = "mailto:" + tk.email + "?subject=" + encodeURIComponent(sujet) + "&body=" + encodeURIComponent(corps);
+            };
+        } else if (b.textContent.includes("Enquête Client") && tickets[idxTicket]) {
+            const tk = tickets[idxTicket];
+            idxTicket++;
+            b.onclick = function() {
+                tk.resolu = true;
+                localStorage.setItem("edusavoir_tickets_pdg", JSON.stringify(tickets));
+                const sujet = "EduSavoir-CI (Service Client) — Votre demande est résolue";
+                const corps = "Bonjour " + tk.nom + ",\n\nNous avons le plaisir de vous informer que votre signalement a été traité et résolu.\n\nComment avez-vous trouvé la qualité de notre assistance ? Répondez simplement à cet e-mail pour nous donner votre avis.\n\nCordialement,\nEduSavoir-CI (Service Client)\nExcellence Éducative • Côte d'Ivoire";
+                window.location.href = "mailto:" + tk.email + "?subject=" + encodeURIComponent(sujet) + "&body=" + encodeURIComponent(corps);
+                construireDashboardPDGComplet(u);
+            };
+        }
+    });
+};
