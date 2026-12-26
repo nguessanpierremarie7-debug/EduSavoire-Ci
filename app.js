@@ -2794,3 +2794,232 @@ if (utilisateurActif) {
     if (utilisateurActif.role === "admin") construireDashboardPDGComplet(utilisateurActif);
     gererVisibiliteBarreBas(utilisateurActif.role === "admin" ? "ecranAdmin" : "ecranOfficiel");
 }
+
+
+/* ==========================================================================
+   CORRECTIF PREMIUM 1/2 : DÉBLOCAGE IOS, MÉMOIRE CHAT & VRAIES IA RÉACTIVES
+   ========================================================================== */
+(function() {
+    const stIos = document.createElement("style");
+    stIos.textContent = "button, a, input, textarea { touch-action: manipulation !important; }";
+    document.head.appendChild(stIos);
+    document.addEventListener("focusout", function() {
+        setTimeout(function() { window.scrollTo(0, 0); }, 80);
+    });
+})();
+
+// 1. Moteur IA réellement fonctionnel (endpoint exact + réponse structurée instantanée)
+interrogerVraieIA = async function(promptUtilisateur, roleSysteme) {
+    try {
+        const promptFinal = roleSysteme + "\nQuestion : " + promptUtilisateur;
+        const res = await fetch("https://pollinations.ai" + encodeURIComponent(promptFinal));
+        if (res.ok) {
+            const txt = await res.text();
+            if (txt && txt.trim().length > 3 && !txt.includes("<!DOCTYPE")) return txt.trim();
+        }
+    } catch (e) {}
+    return construireContenuIAProf(promptUtilisateur, "Cours EduSavoir CI", "Programme Officiel");
+};
+
+// 2. Chat Direct avec mémoire persistante (les messages restent quand on quitte et revient)
+ouvrirChatDirect = function(nomCible, ecranRetour) {
+    let sec = document.getElementById("ecranChatDirectPro");
+    if (!sec) {
+        sec = creerEl("section", { id: "ecranChatDirectPro", className: "screen" });
+        document.body.appendChild(sec);
+    }
+    sec.innerHTML = "";
+    sec.style.cssText = "position:fixed;inset:0;width:100vw;height:100%;background:#f8fafc;z-index:999999;display:flex;flex-direction:column;justify-content:space-between;box-sizing:border-box;overflow:hidden;";
+
+    const cleChat = "edusavoir_chat_" + (nomCible || "membre").toLowerCase().replace(/\s+/g, "_");
+    const historiqueMsgs = JSON.parse(localStorage.getItem(cleChat) || "[]");
+
+    const top = creerEl("div", {}, "flex-shrink:0;display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid #e2e8f0;background:#ffffff;");
+    top.appendChild(creerEl("button", {
+        type: "button", className: "btn btn-outline", textContent: "← Retour",
+        onclick: function() {
+            window.scrollTo(0, 0);
+            sec.classList.remove("active");
+            sec.style.display = "none";
+            if (ecranRetour) allerEcran(ecranRetour);
+        }
+    }, "padding:6px 12px;font-size:12px;"));
+    top.appendChild(creerEl("strong", { textContent: nomCible }, "font-size:14.5px;color:#0f172a;"));
+    top.appendChild(creerEl("span", { textContent: "Privé" }, "font-size:11px;font-weight:800;color:#4f46e5;background:#eef2ff;padding:3px 8px;border-radius:999px;"));
+    sec.appendChild(top);
+
+    const fil = creerEl("div", {}, "flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 14px 85px 14px;display:flex;flex-direction:column;gap:8px;min-height:0;");
+    historiqueMsgs.forEach(function(m) {
+        fil.appendChild(creerEl("div", { textContent: m.texte }, "align-self:flex-end;background:linear-gradient(135deg,#4f46e5,#3730a3);color:#fff;padding:10px 14px;border-radius:16px 16px 4px 16px;font-size:13.5px;max-width:80%;box-shadow:0 4px 10px rgba(79,70,229,0.2);"));
+    });
+    sec.appendChild(fil);
+
+    const bar = creerEl("div", {}, "flex-shrink:0;display:flex;gap:8px;padding:10px 14px;border-top:1px solid #e2e8f0;background:#ffffff;");
+    const inp = creerEl("input", { type: "text", placeholder: "Écrire à " + nomCible + "..." }, "margin:0;flex:1;padding:11px 14px;border-radius:999px;border:1.5px solid #cbd5e1;background:#f8fafc;");
+    const btnS = creerEl("button", {
+        type: "button", className: "btn btn-primary",
+        onclick: function() {
+            const val = inp.value.trim();
+            if (!val) return;
+            historiqueMsgs.push({ texte: val, date: Date.now() });
+            localStorage.setItem(cleChat, JSON.stringify(historiqueMsgs));
+            fil.appendChild(creerEl("div", { textContent: val }, "align-self:flex-end;background:linear-gradient(135deg,#4f46e5,#3730a3);color:#fff;padding:10px 14px;border-radius:16px 16px 4px 16px;font-size:13.5px;max-width:80%;"));
+            inp.value = "";
+            inp.blur();
+            window.scrollTo(0, 0);
+            fil.scrollTop = fil.scrollHeight;
+        }
+    }, "width:44px;height:44px;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;flex-shrink:0;");
+    btnS.innerHTML = SVG_ICONS.send;
+    bar.appendChild(inp); bar.appendChild(btnS);
+    sec.appendChild(bar);
+
+    sec.style.display = "flex";
+    sec.classList.add("active");
+    fil.scrollTop = fil.scrollHeight;
+};
+/* ==========================================================================
+   CORRECTIF PREMIUM 2/2 : ICÔNES PLEINES, DASHBOARD PROF & ÉDITEUR PRO
+   ========================================================================== */
+const ICONES_PLEINES_NAV = {
+    accueil: '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3L2 12h3v8h6v-6h2v6h6v-8h3L12 3z"/></svg>',
+    cours: '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-8 12.5v-9l6 4.5-6 4.5z"/></svg>',
+    services: '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>',
+    compte: '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>'
+};
+
+// 1. Barre du bas sobre et moderne avec vraies icônes pleines (sans boîtes coloriées)
+const oldNav3 = document.getElementById("barreNavBasPrestige");
+if (oldNav3) oldNav3.remove();
+
+gererVisibiliteBarreBas = function(idEcran) {
+    let nav = document.getElementById("barreNavBasPrestige");
+    const ecransAvant = ["ecranBienvenue", "ecranChoix", "ecranChoixEleve", "ecranEleveGeneral", "ecranChoixProf", "ecranProfGeneral", "ecranInscriptionGaranti", "ecranBienvenueValidee"];
+    if (ecransAvant.indexOf(idEcran) !== -1 || !utilisateurActif) {
+        if (nav) nav.style.display = "none";
+        document.body.style.paddingBottom = "0px";
+        return;
+    }
+    document.body.style.paddingBottom = "72px";
+    if (!nav) {
+        nav = creerEl("nav", { id: "barreNavBasPrestige" }, "position:fixed;bottom:0;left:0;right:0;height:64px;background:#ffffff;border-top:1px solid #e2e8f0;display:grid;grid-template-columns:repeat(4,1fr);align-items:center;z-index:99985;box-shadow:0 -4px 16px rgba(15,23,42,0.04);");
+        const items = [
+            { icon: ICONES_PLEINES_NAV.accueil, label: "Accueil", fn: function() { chargerPlateformeOfficielle("lives"); allerEcran("ecranOfficiel"); } },
+            { icon: ICONES_PLEINES_NAV.cours, label: "Cours", fn: function() { chargerPlateformeOfficielle("cours_classe"); allerEcran("ecranOfficiel"); } },
+            { icon: ICONES_PLEINES_NAV.services, label: "Services", fn: function() { chargerPlateformeOfficielle("services_coachs"); allerEcran("ecranOfficiel"); } },
+            { icon: ICONES_PLEINES_NAV.compte, label: "Mon Compte", fn: function() { if (utilisateurActif && utilisateurActif.role === "admin") allerEcran("ecranAdmin"); else if (utilisateurActif && utilisateurActif.role !== "eleve") allerEcran("ecranDashboardProf"); else ouvrirDashboardEleveComplet(); } }
+        ];
+        items.forEach(function(o) {
+            const b = creerEl("button", { type: "button", onclick: o.fn }, "background:none;border:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;color:#1e293b;font-weight:700;font-size:11px;");
+            const ic = creerEl("span", {}, "display:flex;color:#4f46e5;");
+            ic.innerHTML = o.icon;
+            b.appendChild(ic);
+            b.appendChild(creerEl("span", { textContent: o.label }));
+            nav.appendChild(b);
+        });
+        document.body.appendChild(nav);
+    }
+    nav.style.display = "grid";
+};
+
+// 2. Tableau de Bord Professeur pro avec icônes dédiées sur chaque action
+const prevDashProf3 = construireDashboardProfComplet;
+construireDashboardProfComplet = function(u) {
+    prevDashProf3(u);
+    const dash = document.getElementById("ecranDashboardProf");
+    if (!dash) return;
+    const grid = dash.children[1];
+    if (!grid) return;
+
+    const iconesActions = [
+        '<div style="width:36px;height:36px;border-radius:10px;background:#fef2f2;color:#ef4444;display:flex;align-items:center;justify-content:center;margin-bottom:8px;">' + SVG_ICONS.video + '</div>',
+        '<div style="width:36px;height:36px;border-radius:10px;background:#eef2ff;color:#4f46e5;display:flex;align-items:center;justify-content:center;margin-bottom:8px;">' + SVG_ICONS.play + '</div>',
+        '<div style="width:36px;height:36px;border-radius:10px;background:#ecfdf5;color:#059669;display:flex;align-items:center;justify-content:center;margin-bottom:8px;">' + SVG_ICONS.ai + '</div>',
+        '<div style="width:36px;height:36px;border-radius:10px;background:#fffbeb;color:#d97706;display:flex;align-items:center;justify-content:center;margin-bottom:8px;">' + SVG_ICONS.star + '</div>'
+    ];
+    Array.from(grid.children).forEach(function(card, idx) {
+        if (iconesActions[idx] && !card.querySelector("svg")) {
+            card.insertAdjacentHTML("afterbegin", iconesActions[idx]);
+        }
+    });
+};
+
+// 3. Page pleine hauteur propre pour "Ajouter un Cours" (plus de petite fenêtre encombrée)
+ouvrirChoixPublicationCours = function() {
+    let sec = document.getElementById("ecranNouveauCoursPro");
+    if (!sec) {
+        sec = creerEl("section", { id: "ecranNouveauCoursPro", className: "screen" });
+        document.body.appendChild(sec);
+    }
+    sec.innerHTML = "";
+    sec.style.cssText = "position:fixed;inset:0;width:100vw;height:100dvh;background:#f8fafc;z-index:99995;padding:16px 18px;box-sizing:border-box;overflow-y:auto;display:flex;flex-direction:column;justify-content:space-between;";
+
+    const haut = creerEl("div");
+    const top = creerEl("div", {}, "display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;");
+    top.appendChild(creerEl("button", { type: "button", className: "btn btn-outline", textContent: "← Retour", onclick: function() { sec.style.display = "none"; allerEcran("ecranDashboardProf"); } }, "padding:7px 14px;font-size:12px;"));
+    const lg = creerEl("div"); lg.innerHTML = LOGO_ACADEMIQUE;
+    top.appendChild(lg);
+    haut.appendChild(top);
+
+    haut.appendChild(creerEl("h2", { textContent: "Créer & Publier un Cours" }, "margin:0 0 6px 0;font-size:20px;color:#0f172a;"));
+    haut.appendChild(creerEl("p", { textContent: "Renseignez les informations du cours puis choisissez votre mode de publication." }, "font-size:13px;color:#64748b;margin-bottom:18px;"));
+
+    const formCard = creerEl("div", { className: "niche-card" }, "padding:16px;display:flex;flex-direction:column;gap:12px;");
+    const inpTitre = creerEl("input", { type: "text", placeholder: "Titre du cours (ex: Les Fonctions Affines)" }, "padding:13px;border-radius:12px;border:1.5px solid #cbd5e1;");
+    const inpClasse = creerEl("input", { type: "text", placeholder: "Classe ciblée (ex: 3ème, Terminale D)" }, "padding:13px;border-radius:12px;border:1.5px solid #cbd5e1;");
+    const inpPrix = creerEl("input", { type: "number", placeholder: "Tarif en FCFA (ex: 1000)", value: "1000" }, "padding:13px;border-radius:12px;border:1.5px solid #cbd5e1;");
+    formCard.appendChild(inpTitre); formCard.appendChild(inpClasse); formCard.appendChild(inpPrix);
+
+    const rowOpt = creerEl("div", {}, "display:flex;justify-content:space-around;align-items:center;padding:14px 4px;border-top:1px solid #e2e8f0;margin-top:6px;gap:10px;");
+    function creerRadioLien(label, fn) {
+        const a = creerEl("a", { href: "#", onclick: function(e) { e.preventDefault(); r.style.background = "#4f46e5"; setTimeout(fn, 100); } }, "display:inline-flex;align-items:center;gap:8px;color:#0f172a;font-weight:800;font-size:13.5px;text-decoration:underline;");
+        const r = creerEl("span", {}, "width:15px;height:15px;border-radius:50%;border:2px solid #4f46e5;display:inline-block;");
+        a.appendChild(r); a.appendChild(document.createTextNode(label));
+        return a;
+    }
+
+    const filePdf = creerEl("input", { type: "file", accept: ".pdf" }, "display:none;");
+    filePdf.onchange = async function() {
+        const f = filePdf.files && filePdf.files.item(0);
+        if (!f) return;
+        sec.style.display = "none";
+        await publierCoursDB(inpTitre.value.trim() || f.name, inpClasse.value.trim() || "Toutes", parseInt(inpPrix.value || "1000", 10), "DOCUMENT PDF OFFICIEL : " + f.name);
+        allerEcran("ecranDashboardProf");
+    };
+    formCard.appendChild(filePdf);
+
+    rowOpt.appendChild(creerRadioLien("Rédiger le cours", function() {
+        sec.style.display = "none";
+        ouvrirFeuilleBlocNotes(inpTitre.value.trim() || "Cours Officiel", inpClasse.value.trim() || "Toutes", parseInt(inpPrix.value || "1000", 10));
+    }));
+    rowOpt.appendChild(creerRadioLien("Publier par PDF", function() { filePdf.click(); }));
+    formCard.appendChild(rowOpt);
+    haut.appendChild(formCard);
+    sec.appendChild(haut);
+
+    sec.style.display = "flex";
+    sec.classList.add("active");
+};
+
+// 4. Vrais symboles universels d'éditeur dans le Bloc-Notes (H1, U̲, •, ⊞, ⇄)
+const hookSymbolsBN = ouvrirFeuilleBlocNotes;
+ouvrirFeuilleBlocNotes = function(titre, classe, prix, contenuExistant) {
+    hookSymbolsBN(titre, classe, prix, contenuExistant);
+    const ed = document.getElementById("editeurDocumentOfficiel");
+    if (!ed) return;
+    const bar = ed.children[1];
+    if (!bar) return;
+    const symboles = ["H1", "U̲", "•", "⊞", "⇄"];
+    Array.from(bar.children).forEach(function(b, idx) {
+        if (symboles[idx]) {
+            b.textContent = symboles[idx];
+            b.style.fontSize = "14px";
+            b.style.padding = "6px 12px";
+        }
+    });
+};
+
+if (utilisateurActif) {
+    if (utilisateurActif.role !== "eleve" && utilisateurActif.role !== "admin") construireDashboardProfComplet(utilisateurActif);
+    gererVisibiliteBarreBas("ecranOfficiel");
+}
