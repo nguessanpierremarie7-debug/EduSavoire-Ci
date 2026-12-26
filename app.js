@@ -2592,3 +2592,205 @@ function construireDashboardPDGComplet(u) {
     ].join("\n");
     document.head.appendChild(cssPrestige);
 })();
+
+
+/* ==========================================================================
+   FINITION DESIGN & PDG 1/2 : SOLDE COMMISSIONS PDG & BANNISSEMENT SIGNALÉS
+   ========================================================================== */
+let signalementsPDG = [
+    { id: 1, nom: "Kouassi M.", email: "kouassi.test@gmail.com", role: "Élève", motif: "Propos inappropriés dans le chat Live", banni: false },
+    { id: 2, nom: "Bamba O.", email: "bamba.prof@gmail.com", role: "Professeur", motif: "Retard répété sur une séance réservée", banni: false }
+];
+
+construireDashboardPDGComplet = function(u) {
+    let adm = document.getElementById("ecranAdmin");
+    if (!adm) {
+        adm = creerEl("section", { id: "ecranAdmin", className: "screen" });
+        document.body.appendChild(adm);
+    }
+    adm.innerHTML = "";
+    adm.style.cssText = "padding:16px 18px 90px 18px;max-width:680px;margin:0 auto;";
+
+    // Calcul du solde des commissions PDG (20% cumulés)
+    const commissionsSauvees = parseInt(localStorage.getItem("edusavoir_pdg_solde") || "4500", 10);
+    soldeProf = commissionsSauvees;
+
+    // 1. Bannière Direction Générale + Caisse PDG à retirer
+    const ban = creerEl("div", {}, "background:linear-gradient(135deg,#0f172a 0%,#1e1b4b 55%,#312e81 100%);color:#fff;padding:20px;border-radius:22px;margin-bottom:16px;box-shadow:0 14px 34px rgba(15,23,42,0.22);");
+    const rowId = creerEl("div", {}, "display:flex;align-items:center;gap:12px;margin-bottom:14px;");
+    const av = creerEl("div");
+    av.innerHTML = renduAvatar("Pierre-Marie", photoUserUpload, "lg", true);
+    rowId.appendChild(av);
+
+    const inf = creerEl("div");
+    inf.appendChild(creerEl("div", { textContent: "DIRECTION GÉNÉRALE • PDG" }, "font-size:10px;font-weight:800;letter-spacing:1.2px;color:#facc15;margin-bottom:3px;"));
+    inf.appendChild(creerEl("h2", { textContent: "Pierre-Marie N'Guessan" }, "margin:0;font-size:19px;font-weight:900;"));
+    inf.appendChild(creerEl("div", { textContent: u.telephone }, "font-size:11.5px;opacity:0.85;"));
+    rowId.appendChild(inf);
+    ban.appendChild(rowId);
+
+    const caisseBox = creerEl("div", {}, "display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,0.13);padding:12px 14px;border-radius:14px;");
+    const cLeft = creerEl("div");
+    cLeft.appendChild(creerEl("div", { textContent: "Solde Commissions Plateforme (20%)" }, "font-size:11px;opacity:0.85;"));
+    cLeft.appendChild(creerEl("div", { textContent: commissionsSauvees + " FCFA" }, "font-size:20px;font-weight:900;color:#facc15;"));
+    caisseBox.appendChild(cLeft);
+    caisseBox.appendChild(creerEl("button", {
+        type: "button", textContent: "Retirer",
+        onclick: function() { ouvrirRetraitSecuriseEmailProf(); }
+    }, "background:#facc15;color:#0f172a;border:none;padding:9px 16px;border-radius:10px;font-weight:900;font-size:12.5px;cursor:pointer;"));
+    ban.appendChild(caisseBox);
+    adm.appendChild(ban);
+
+    // 2. Indicateurs clés
+    const gridStats = creerEl("div", {}, "display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;");
+    [
+        { lbl: "Lives Actifs", val: String(listeLives.length), col: "#ef4444" },
+        { lbl: "Profs & Cours", val: String(listeProfs.length), col: "#059669" },
+        { lbl: "Part Plateforme", val: "20 %", col: "#4f46e5" },
+        { lbl: "Comptes Signalés", val: String(signalementsPDG.filter(function(s) { return !s.banni; }).length), col: "#d97706" }
+    ].forEach(function(st) {
+        const card = creerEl("div", { className: "niche-card" }, "padding:14px;");
+        card.appendChild(creerEl("div", { textContent: st.lbl }, "font-size:11.5px;color:#64748b;font-weight:700;margin-bottom:4px;"));
+        card.appendChild(creerEl("div", { textContent: st.val }, "font-size:20px;font-weight:900;color:" + st.col + ";"));
+        gridStats.appendChild(card);
+    });
+    adm.appendChild(gridStats);
+
+    // 3. Modération & Bannissement des personnes signalées
+    const modCard = creerEl("div", { className: "niche-card" }, "padding:14px;margin-bottom:16px;");
+    modCard.appendChild(creerEl("h4", { textContent: "Signalements & Modération des Comptes" }, "margin:0 0 10px 0;font-size:14px;color:#0f172a;"));
+
+    signalementsPDG.forEach(function(sig) {
+        const row = creerEl("div", {}, "display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #f1f5f9;gap:8px;");
+        const left = creerEl("div");
+        left.appendChild(creerEl("div", { textContent: sig.nom + " (" + sig.role + ")" }, "font-weight:800;font-size:13px;color:" + (sig.banni ? "#dc2626" : "#0f172a") + ";"));
+        left.appendChild(creerEl("div", { textContent: sig.motif }, "font-size:11.5px;color:#64748b;margin-top:2px;"));
+        row.appendChild(left);
+
+        const btnBan = creerEl("button", {
+            type: "button", textContent: sig.banni ? "Banni (Lever)" : "Bannir",
+            onclick: async function() {
+                sig.banni = !sig.banni;
+                try {
+                    await fetch(SB_URL + "/rest/v1/utilisateurs?telephone=eq." + encodeURIComponent(sig.email), {
+                        method: "PATCH",
+                        headers: { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json" },
+                        body: JSON.stringify({ statut: sig.banni ? "banni" : "actif" })
+                    });
+                } catch (e) {}
+                construireDashboardPDGComplet(u);
+                afficherMessagePro(sig.banni ? "Compte banni" : "Ban levé", sig.nom + (sig.banni ? " a été suspendu de la plateforme." : " a été réhabilité."), sig.banni ? "erreur" : "succes");
+            }
+        }, "background:" + (sig.banni ? "#f1f5f9" : "#ef4444") + ";color:" + (sig.banni ? "#475569" : "#ffffff") + ";border:none;padding:7px 12px;border-radius:9px;font-weight:800;font-size:11.5px;cursor:pointer;flex-shrink:0;");
+        row.appendChild(btnBan);
+        modCard.appendChild(row);
+    });
+    adm.appendChild(modCard);
+
+    // 4. Lien Se déconnecter tout en bas
+    const deco = creerEl("div", {}, "text-align:center;margin-top:20px;");
+    deco.appendChild(creerEl("a", {
+        href: "#", textContent: "Se déconnecter",
+        onclick: function(e) { e.preventDefault(); deconnecterSession(); }
+    }, "color:#dc2626;font-size:13.5px;font-weight:700;text-decoration:underline;"));
+    adm.appendChild(deco);
+};
+/* ==========================================================================
+   FINITION DESIGN & PDG 2/2 : ARRIÈRE-PLAN FLUIDE PRESTIGE & COULEURS ICÔNES
+   ========================================================================== */
+(function() {
+    // 1. Arrière-plan animé fluide sans petits carreaux (aurores éducatives bleu nuit, indigo & saphir)
+    const cssFluide = document.createElement("style");
+    cssFluide.textContent = [
+        "@keyframes auroraSmooth { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }",
+        "@keyframes floatOrb { 0%, 100% { transform: translateY(0px) scale(1); } 50% { transform: translateY(-22px) scale(1.05); } }",
+        "body { background: linear-gradient(-45deg, #f8fafc, #eef2ff, #e0e7ff, #f0f9ff) !important; background-size: 300% 300% !important; animation: auroraSmooth 14s ease infinite !important; background-image: none; }",
+        "#eduAmbientOrbs { position: fixed; inset: 0; pointer-events: none; z-index: -1; overflow: hidden; }",
+        ".edu-orb-1 { position: absolute; top: -8%; right: -10%; width: 320px; height: 320px; border-radius: 50%; background: radial-gradient(circle, rgba(79,70,229,0.14) 0%, transparent 70%); animation: floatOrb 9s ease-in-out infinite; }",
+        ".edu-orb-2 { position: absolute; bottom: 8%; left: -12%; width: 340px; height: 340px; border-radius: 50%; background: radial-gradient(circle, rgba(14,165,233,0.12) 0%, transparent 70%); animation: floatOrb 12s ease-in-out infinite reverse; }"
+    ].join("\n");
+    document.head.appendChild(cssFluide);
+
+    if (!document.getElementById("eduAmbientOrbs")) {
+        const orbs = creerEl("div", { id: "eduAmbientOrbs" });
+        orbs.appendChild(creerEl("div", { className: "edu-orb-1" }));
+        orbs.appendChild(creerEl("div", { className: "edu-orb-2" }));
+        document.body.appendChild(orbs);
+    }
+})();
+
+// 2. Barre du bas avec vraies couleurs distinctes et icônes fines pour Accueil, Cours, Services, Mon Compte
+const navOld = document.getElementById("barreNavBasPrestige");
+if (navOld) navOld.remove();
+
+gererVisibiliteBarreBas = function(idEcran) {
+    let nav = document.getElementById("barreNavBasPrestige");
+    const ecransAvant = ["ecranBienvenue", "ecranChoix", "ecranChoixEleve", "ecranEleveGeneral", "ecranChoixProf", "ecranProfGeneral", "ecranInscriptionGaranti", "ecranBienvenueValidee"];
+    if (ecransAvant.indexOf(idEcran) !== -1 || !utilisateurActif) {
+        if (nav) nav.style.display = "none";
+        document.body.style.paddingBottom = "0px";
+        return;
+    }
+    document.body.style.paddingBottom = "76px";
+    if (!nav) {
+        nav = creerEl("nav", { id: "barreNavBasPrestige" }, "position:fixed;bottom:0;left:0;right:0;height:66px;background:rgba(255,255,255,0.96);backdrop-filter:blur(10px);border-top:1px solid #e2e8f0;display:grid;grid-template-columns:repeat(4,1fr);align-items:center;z-index:99985;");
+        const items = [
+            { icon: SVG_ICONS.home, label: "Accueil", color: "#4f46e5", bg: "#eef2ff", fn: function() { chargerPlateformeOfficielle("lives"); allerEcran("ecranOfficiel"); } },
+            { icon: SVG_ICONS.play, label: "Cours", color: "#059669", bg: "#ecfdf5", fn: function() { chargerPlateformeOfficielle("cours_classe"); allerEcran("ecranOfficiel"); } },
+            { icon: SVG_ICONS.star, label: "Services", color: "#d97706", bg: "#fffbeb", fn: function() { chargerPlateformeOfficielle("services_coachs"); allerEcran("ecranOfficiel"); } },
+            { icon: SVG_ICONS.user, label: "Mon Compte", color: "#6d28d9", bg: "#f5f3ff", fn: function() { if (utilisateurActif && utilisateurActif.role === "admin") allerEcran("ecranAdmin"); else if (utilisateurActif && utilisateurActif.role !== "eleve") allerEcran("ecranDashboardProf"); else ouvrirDashboardEleveComplet(); } }
+        ];
+        items.forEach(function(o) {
+            const b = creerEl("button", { type: "button", onclick: o.fn }, "background:none;border:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;color:" + o.color + ";font-weight:800;font-size:11px;");
+            const pill = creerEl("span", {}, "width:34px;height:26px;border-radius:9px;background:" + o.bg + ";display:flex;align-items:center;justify-content:center;");
+            pill.innerHTML = o.icon;
+            b.appendChild(pill);
+            b.appendChild(creerEl("span", { textContent: o.label }));
+            nav.appendChild(b);
+        });
+        document.body.appendChild(nav);
+    }
+    nav.style.display = "grid";
+};
+
+// 3. Tiroir gauche avec pastilles colorées distinctes pour chaque rubrique (Accueil, Tableau de bord, Kélian IA, Paramètres)
+ouvrirTiroirGauche = function() {
+    let fond = document.getElementById("tiroirGaucheOverlay");
+    if (!fond) {
+        fond = creerEl("div", { id: "tiroirGaucheOverlay" }, "position:fixed;inset:0;background:rgba(15,23,42,0.55);z-index:99998;display:flex;");
+        fond.addEventListener("click", function(e) { if (e.target === fond) fond.remove(); });
+        document.body.appendChild(fond);
+    }
+    fond.innerHTML = "";
+    const pan = creerEl("div", {}, "width:275px;max-width:82vw;height:100%;background:#ffffff;display:flex;flex-direction:column;justify-content:space-between;padding:18px;box-sizing:border-box;");
+    const haut = creerEl("div");
+    const boxLg = creerEl("div", {}, "margin-bottom:18px;");
+    boxLg.innerHTML = LOGO_ACADEMIQUE;
+    haut.appendChild(boxLg);
+
+    const menus = [
+        { icon: SVG_ICONS.home, t: "Accueil", col: "#4f46e5", bg: "#eef2ff", fn: function() { fond.remove(); chargerPlateformeOfficielle("lives"); allerEcran("ecranOfficiel"); } },
+        { icon: SVG_ICONS.user, t: "Mon Tableau de Bord", col: "#6d28d9", bg: "#f5f3ff", fn: function() { fond.remove(); if (utilisateurActif && utilisateurActif.role === "admin") allerEcran("ecranAdmin"); else if (utilisateurActif && utilisateurActif.role !== "eleve") allerEcran("ecranDashboardProf"); else ouvrirDashboardEleveComplet(); } },
+        { icon: SVG_ICONS.ai, t: "Kélian • Assistant IA", col: "#059669", bg: "#ecfdf5", fn: function() { fond.remove(); ouvrirPageAssistantIA(); } },
+        { icon: SVG_ICONS.settings, t: "Paramètres & Inviter", col: "#0284c7", bg: "#f0f9ff", fn: function() { fond.remove(); ouvrirPageParametres(); } }
+    ];
+    menus.forEach(function(m) {
+        const b = creerEl("button", { type: "button", onclick: m.fn }, "width:100%;display:flex;align-items:center;gap:12px;padding:11px 4px;background:none;border:none;border-bottom:1px solid #f1f5f9;font-weight:800;font-size:13.5px;color:#0f172a;cursor:pointer;");
+        const badge = creerEl("span", {}, "width:34px;height:34px;border-radius:10px;background:" + m.bg + ";color:" + m.col + ";display:flex;align-items:center;justify-content:center;flex-shrink:0;");
+        badge.innerHTML = m.icon;
+        b.appendChild(badge);
+        b.appendChild(creerEl("span", { textContent: m.t }));
+        haut.appendChild(b);
+    });
+    pan.appendChild(haut);
+
+    const bas = creerEl("div", {}, "text-align:center;padding-top:12px;");
+    bas.appendChild(creerEl("a", { href: "#", textContent: "Se déconnecter", onclick: function(e) { e.preventDefault(); deconnecterSession(); } }, "color:#dc2626;font-size:13.5px;font-weight:700;text-decoration:underline;"));
+    pan.appendChild(bas);
+    fond.appendChild(pan);
+};
+
+if (utilisateurActif) {
+    if (utilisateurActif.role === "admin") construireDashboardPDGComplet(utilisateurActif);
+    gererVisibiliteBarreBas(utilisateurActif.role === "admin" ? "ecranAdmin" : "ecranOfficiel");
+}
