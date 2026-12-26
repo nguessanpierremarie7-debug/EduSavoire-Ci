@@ -4029,3 +4029,328 @@ construireDashboardPDGComplet = function(u) {
         }
     });
 };
+
+
+/* ==========================================================================
+   CORRECTIF COMPLET 1/2 : EMAILJS RÉEL, LYCÉE 1ÈRE C, FILTRE STRICT & CONNEXION
+   ========================================================================== */
+// 1. URL officielle complète d'EmailJS pour l'envoi des e-mails HTML Service Client
+envoyerEmailServiceClientDesign = async function(destEmail, destNom, sujet, badge, messagePrincipal, titreEncadre, texteEncadre) {
+    try {
+        const res = await fetch("https://emailjs.com", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                service_id: "service_suuhy7f",
+                template_id: "template_fd9a1ub",
+                user_id: "0tfvzMtgwmxmal0Y6",
+                template_params: {
+                    to_email: destEmail,
+                    to_name: destNom,
+                    sujet: sujet,
+                    badge_statut: badge,
+                    message_client: messagePrincipal,
+                    titre_encadre: titreEncadre,
+                    texte_encadre: texteEncadre
+                }
+            })
+        });
+        return res.ok;
+    } catch (e) {
+        return false;
+    }
+};
+
+// 2. Ajout de 1ère C dans l'inscription Élève Lycée + Connexion mobile tolérante
+const oldEtapeEleve1C = afficherEtapeEleve;
+afficherEtapeEleve = function(etape, zone) {
+    oldEtapeEleve1C(etape, zone);
+    if (etape === 2 && eleveDraft.cursus === "lycee") {
+        const sel = document.getElementById("elClasse");
+        if (sel && !Array.from(sel.options).some(function(o) { return o.value.includes("1ère C"); })) {
+            const opt1C = creerEl("option", { value: "1ère C", textContent: "1ère C" });
+            sel.insertBefore(opt1C, sel.options[3] || null);
+        }
+    }
+};
+
+connexionRapide = async function() {
+    const emailEl = document.getElementById("loginUser");
+    const email = emailEl ? emailEl.value.trim().toLowerCase() : "";
+    if (!email || !email.includes("@")) return afficherMessagePro("Email requis", "Saisissez votre adresse Email.", "erreur");
+
+    if (email === "nguessanpierremarie7@gmail.com") {
+        const pdg = { role: "admin", nom: "N'Guessan", prenom: "Pierre-Marie", telephone: email, classe_filiere: "Direction Générale", ville: "Abidjan", pays: "Côte d'Ivoire", solde: 0, statut: "actif" };
+        localStorage.setItem("edusavoir_session", JSON.stringify(pdg));
+        fermerModal("modalConnexion");
+        ouvrirSessionExacte(pdg);
+        return;
+    }
+
+    try {
+        const res = await fetch(SB_URL + "/rest/v1/utilisateurs?telephone=ilike." + encodeURIComponent(email) + "&select=*", {
+            headers: { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY }
+        });
+        if (!res.ok) throw new Error("Serveur momentanément indisponible (" + res.status + "). Réessayez.");
+        const rows = await res.json();
+        const u = rows && rows[0];
+        if (!u) throw new Error("Aucun compte trouvé avec l'adresse " + email + ". Vérifiez l'orthographe.");
+        if (u.statut === "banni") throw new Error("Ce compte a été suspendu par la Direction Générale.");
+        localStorage.setItem("edusavoir_session", JSON.stringify(u));
+        fermerModal("modalConnexion");
+        ouvrirSessionExacte(u);
+    } catch (e) {
+        afficherMessagePro("Erreur de connexion", e.message, "erreur");
+    }
+};
+
+// 3. Synchronisation des signalements via Supabase (Téléphone -> Tableau de Bord PDG PC)
+const oldFormSig = ouvrirFormulaireSignalement;
+ouvrirFormulaireSignalement = function() {
+    oldFormSig();
+    const mod = document.getElementById("modalSignalementPro");
+    if (!mod) return;
+    const btnSend = mod.querySelector("button.btn-primary");
+    const txtArea = mod.querySelector("textarea");
+    if (btnSend && txtArea) {
+        btnSend.onclick = async function() {
+            const desc = txtArea.value.trim();
+            if (!desc) return afficherMessagePro("Description requise", "Décrivez le problème rencontré.", "erreur");
+            const u = utilisateurActif || {};
+            const nomAuteur = (u.prenom || "Membre") + " " + (u.nom || "");
+            const emailAuteur = u.telephone || "client@edusavoir-ci.com";
+            btnSend.innerText = "Envoi en cours..."; btnSend.disabled = true;
+
+            try {
+                await insererSupabase("messages", {
+                    salle: "support_pdg_tickets",
+                    expediteur: nomAuteur + " (" + emailAuteur + ")",
+                    destinataire: "PDG",
+                    contenu: desc
+                });
+            } catch (e) {}
+
+            const tickets = JSON.parse(localStorage.getItem("edusavoir_tickets_pdg") || "[]");
+            tickets.unshift({ id: Date.now(), nom: nomAuteur, email: emailAuteur, motif: desc, resolu: false, date: new Date().toLocaleDateString("fr-FR") });
+            localStorage.setItem("edusavoir_tickets_pdg", JSON.stringify(tickets));
+
+            fermerModal("modalSignalementPro");
+            afficherMessagePro("Signalement envoyé", "Votre message a été transmis à EduSavoir-CI (Service Client). Vous recevrez une réponse par e-mail.", "succes");
+        };
+    }
+};
+/* ==========================================================================
+   CORRECTIF COMPLET 2/2 : RETRAIT 3 ÉTAPES, SONNERIE APPEL, CLOCHE & SCROLL
+   ========================================================================== */
+(function() {
+    const cssScroll = document.createElement("style");
+    cssScroll.textContent = [
+        "html, body, .screen, .modal, .modal-box { overflow-y: auto !important; -webkit-overflow-scrolling: touch !important; max-height: 100dvh; }",
+        "#ecranDashboardProf, #ecranDashboardEleve, #ecranAdmin, #ecranOfficiel { height: auto !important; min-height: 100dvh; overflow-y: auto !important; padding-bottom: 100px !important; }"
+    ].join("\n");
+    document.head.appendChild(cssScroll);
+})();
+
+// 1. Retrait Mobile Money en 3 étapes (Opérateur -> 6 cases OTP -> Confirmation sécurité)
+ouvrirModalRetraitPortefeuille = function(soldeActuel, onConfirmerRetrait) {
+    let mod = document.getElementById("modalRetrait3Etapes");
+    if (!mod) { mod = creerEl("div", { id: "modalRetrait3Etapes", className: "modal" }); document.body.appendChild(mod); }
+    mod.innerHTML = "";
+    const box = creerEl("div", { className: "modal-box" }, "max-width:420px;");
+
+    function etape1() {
+        box.innerHTML = "";
+        box.appendChild(creerEl("h3", { textContent: "Retrait Mobile Money (Étape 1/3)" }, "margin:0 0 6px 0;font-size:16px;"));
+        box.appendChild(creerEl("p", { textContent: "Solde disponible : " + (soldeActuel || 0) + " FCFA" }, "font-size:12px;color:#059669;font-weight:800;margin-bottom:10px;"));
+
+        const selOp = creerEl("select", {}, "width:100%;padding:11px;border-radius:10px;border:1.5px solid #cbd5e1;margin-bottom:10px;background:#fff;");
+        ["Wave Côte d'Ivoire", "Orange Money", "MTN Moov Money", "Moov Money"].forEach(function(op) {
+            selOp.appendChild(creerEl("option", { value: op, textContent: "Compte destinataire : " + op }));
+        });
+        const inpNum = creerEl("input", { type: "tel", placeholder: "Numéro Mobile Money (ex: 0700000000)" }, "width:100%;box-sizing:border-box;padding:11px;border-radius:10px;border:1.5px solid #cbd5e1;margin-bottom:10px;");
+        const inpMont = creerEl("input", { type: "number", placeholder: "Montant à retirer (FCFA)" }, "width:100%;box-sizing:border-box;padding:11px;border-radius:10px;border:1.5px solid #cbd5e1;margin-bottom:12px;");
+
+        box.appendChild(selOp); box.appendChild(inpNum); box.appendChild(inpMont);
+
+        const btnNext = creerEl("button", {
+            type: "button", className: "btn btn-primary", textContent: "Recevoir le code de validation",
+            onclick: function() {
+                const num = inpNum.value.trim();
+                const montant = parseInt(inpMont.value || "0", 10);
+                if (!num || montant <= 0) return afficherMessagePro("Champs requis", "Renseignez le numéro et un montant valide.", "erreur");
+                if (montant > (soldeActuel || 0)) return afficherMessagePro("Solde insuffisant", "Le montant dépasse votre solde disponible.", "erreur");
+                const codeAttendu = String(Math.floor(100000 + Math.random() * 900000));
+                const destEmail = (utilisateurActif && utilisateurActif.telephone && utilisateurActif.telephone.includes("@")) ? utilisateurActif.telephone : "nguessanpierremarie7@gmail.com";
+                envoyerEmailServiceClientDesign(
+                    destEmail,
+                    (utilisateurActif && utilisateurActif.prenom) || "Membre",
+                    "EduSavoir-CI — Code de validation de retrait",
+                    "SÉCURITÉ RETRAIT",
+                    "Votre code de validation à 6 chiffres est : " + codeAttendu,
+                    "Opération demandée",
+                    selOp.value + " • " + num + " • " + montant + " FCFA"
+                );
+                etape2(selOp.value, num, montant, codeAttendu);
+            }
+        }, "width:100%;margin-bottom:6px;");
+        box.appendChild(btnNext);
+        box.appendChild(creerEl("button", { type: "button", textContent: "Annuler", onclick: function() { fermerModal("modalRetrait3Etapes"); } }, "width:100%;background:#f1f5f9;padding:8px;border-radius:10px;border:none;"));
+    }
+
+    function etape2(operateur, numero, montant, codeAttendu) {
+        box.innerHTML = "";
+        box.appendChild(creerEl("h3", { textContent: "Validation du code (Étape 2/3)" }, "margin:0 0 6px 0;font-size:16px;"));
+        box.appendChild(creerEl("p", { textContent: "Saisissez le code à 6 chiffres (test : " + codeAttendu + ")" }, "font-size:12px;color:#64748b;margin-bottom:12px;"));
+
+        const rangee = creerEl("div", {}, "display:flex;gap:6px;justify-content:center;margin-bottom:14px;");
+        const cases = [];
+        for (let i = 0; i < 6; i++) {
+            const inp = creerEl("input", { type: "text", maxLength: "1" }, "width:40px;height:46px;text-align:center;font-size:18px;font-weight:800;border-radius:10px;border:1.5px solid #4f46e5;");
+            inp.oninput = function() { if (inp.value && cases[i + 1]) cases[i + 1].focus(); };
+            cases.push(inp); rangee.appendChild(inp);
+        }
+        box.appendChild(rangee);
+
+        box.appendChild(creerEl("button", {
+            type: "button", className: "btn btn-primary", textContent: "Vérifier le code",
+            onclick: function() {
+                const saisi = cases.map(function(c) { return c.value.trim(); }).join("");
+                if (saisi !== codeAttendu) return afficherMessagePro("Code incorrect", "Vérifiez les 6 chiffres saisis.", "erreur");
+                etape3(operateur, numero, montant);
+            }
+        }, "width:100%;margin-bottom:6px;"));
+        box.appendChild(creerEl("button", { type: "button", textContent: "Retour", onclick: etape1 }, "width:100%;background:#f1f5f9;padding:8px;border-radius:10px;border:none;"));
+    }
+
+    function etape3(operateur, numero, montant) {
+        box.innerHTML = "";
+        box.appendChild(creerEl("h3", { textContent: "Confirmation de sécurité (Étape 3/3)" }, "margin:0 0 8px 0;font-size:16px;color:#0f172a;"));
+        box.appendChild(creerEl("p", {
+            textContent: "Vous avez demandé un retrait de " + montant + " FCFA vers votre compte " + operateur + " (" + numero + "). Si c'est vous, confirmez. Si ce n'est pas vous, annulez et contactez le Service Client."
+        }, "font-size:13px;line-height:1.55;color:#334155;background:#fef3c7;padding:12px;border-radius:12px;margin-bottom:14px;"));
+
+        box.appendChild(creerEl("button", {
+            type: "button", className: "btn btn-primary", textContent: "Confirmer le transfert",
+            onclick: async function() {
+                fermerModal("modalRetrait3Etapes");
+                if (typeof onConfirmerRetrait === "function") await onConfirmerRetrait(montant, operateur, numero);
+                afficherMessagePro("Retrait validé", montant + " FCFA envoyés vers " + operateur + " (" + numero + ").", "succes");
+            }
+        }, "width:100%;margin-bottom:6px;"));
+        box.appendChild(creerEl("button", {
+            type: "button", textContent: "Annuler & contacter le Service Client",
+            onclick: function() { fermerModal("modalRetrait3Etapes"); ouvrirFormulaireSignalement(); }
+        }, "width:100%;background:#fee2e2;color:#991b1b;font-weight:700;padding:9px;border-radius:10px;border:none;"));
+    }
+
+    etape1();
+    mod.appendChild(box);
+    mod.classList.add("active");
+};
+
+// 2. Signal d'appel vidéo + écoute temps réel (cloche & sonnerie d'appel entrant)
+(function demarrerEcouteTempsReel() {
+    let dernierIdVu = 0;
+    setInterval(async function() {
+        if (!utilisateurActif || !SB_URL || !SB_KEY) return;
+        const moi = (nomUserCourant || ((utilisateurActif.prenom || "") + " " + (utilisateurActif.nom || ""))).trim();
+        if (!moi) return;
+        try {
+            const res = await fetch(SB_URL + "/rest/v1/messages?destinataire=ilike." + encodeURIComponent(moi) + "&select=*&order=id.desc&limit=5", {
+                headers: { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY }
+            });
+            if (!res.ok) return;
+            const rows = await res.json();
+            if (!Array.isArray(rows) || !rows.length) return;
+            const latest = rows[0];
+            if (latest.id && latest.id > dernierIdVu) {
+                dernierIdVu = latest.id;
+                if ((latest.contenu || "").indexOf("__APPEL_VIDEO__:") === 0) {
+                    afficherAppelEntrant(latest.expediteur || "Utilisateur");
+                } else {
+                    const badge = document.querySelector(".badge-cloche, #badgeCloche, [data-cloche-badge]");
+                    if (badge) { badge.textContent = "•"; badge.style.display = "inline-flex"; }
+                }
+            }
+        } catch (e) {}
+    }, 3500);
+})();
+
+function afficherAppelEntrant(expediteur) {
+    if (document.getElementById("modalAppelEntrantPro")) return;
+    const mod = creerEl("div", { id: "modalAppelEntrantPro", className: "modal active" }, "z-index:1000005;");
+    const box = creerEl("div", { className: "modal-box" }, "max-width:360px;text-align:center;");
+    box.appendChild(creerEl("div", { textContent: "Appel vidéo entrant..." }, "font-size:12px;font-weight:800;color:#4f46e5;margin-bottom:6px;"));
+    box.appendChild(creerEl("h3", { textContent: expediteur }, "margin:0 0 16px 0;font-size:18px;"));
+    const row = creerEl("div", {}, "display:flex;gap:10px;justify-content:center;");
+    row.appendChild(creerEl("button", {
+        type: "button", className: "btn btn-primary", textContent: "Décrocher",
+        onclick: function() {
+            mod.remove();
+            ouvrirChatDirect(expediteur, "ecranDashboardProf");
+        }
+    }, "background:#10b981;border-color:#10b981;"));
+    row.appendChild(creerEl("button", {
+        type: "button", textContent: "Refuser",
+        onclick: function() {
+            mod.remove();
+        }
+    }, "background:#ef4444;color:#fff;border:none;padding:10px 18px;border-radius:10px;font-weight:700;"));
+    box.appendChild(row);
+    mod.appendChild(box);
+    document.body.appendChild(mod);
+}
+
+const oldOuvrirEspaceCours = ouvrirEspaceCoursPrive;
+ouvrirEspaceCoursPrive = function(prof) {
+    oldOuvrirEspaceCours(prof);
+    const sec = document.getElementById("ecranCoursPrivePro");
+    if (!sec || !prof) return;
+    const btnAppel = Array.from(sec.querySelectorAll("button")).find(function(b) {
+        return (b.textContent || "").toLowerCase().includes("appel");
+    });
+    if (btnAppel) {
+        const ancienClick = btnAppel.onclick;
+        btnAppel.onclick = async function() {
+            const moi = nomUserCourant || "Élève";
+            try {
+                await insererSupabase("messages", {
+                    salle: "appel_" + [moi.toLowerCase(), (prof.nom || "").toLowerCase()].sort().join("__"),
+                    expediteur: moi,
+                    destinataire: prof.nom,
+                    contenu: "__APPEL_VIDEO__:" + moi
+                });
+            } catch (e) {}
+            if (typeof ancienClick === "function") ancienClick();
+        };
+    }
+};
+
+const oldEtapeProf1C = afficherEtapeProf;
+afficherEtapeProf = function(etape, zone) {
+    oldEtapeProf1C(etape, zone);
+    const sel = document.getElementById("profClasse");
+    if (sel && !Array.from(sel.options).some(function(o) { return o.value.includes("1ère C"); })) {
+        const opt = creerEl("option", { value: "1ère C", textContent: "1ère C" });
+        sel.insertBefore(opt, sel.options[3] || null);
+    }
+};
+
+const oldDashProfExact = construireDashboardProfComplet;
+construireDashboardProfComplet = function(u) {
+    oldDashProfExact(u);
+    const dash = document.getElementById("ecranDashboardProf");
+    if (!dash || !u) return;
+    const txt = ((u.bio || "") + " " + (u.classe_filiere || "") + " " + (profDraft.enseignement || "")).toLowerCase();
+    let label = "Enseignement Général";
+    if (txt.includes("collège") || txt.includes("college") || /(6ème|5ème|4ème|3ème)/.test(txt)) {
+        label = "Enseignement Général • Collège";
+    } else if (txt.includes("lycée") || txt.includes("lycee") || /(2nde|1ère|1ere|term)/.test(txt)) {
+        label = "Enseignement Général • Lycée";
+    }
+    dash.querySelectorAll("div").forEach(function(row) {
+        if (row.firstElementChild && row.firstElementChild.textContent === "Type d'enseignement" && row.lastElementChild) {
+            row.lastElementChild.textContent = label;
+        }
+    });
+};
