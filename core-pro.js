@@ -1,5 +1,5 @@
 /* ==========================================================================
-   CORE-PRO.JS (1/2) — LIAISON EMAIL PROF, FICHE PROFIL & MODÉRATION PDG
+   CORE-PRO.JS (1/2) — BIO RÉELLE, CYCLE EXACT (COLLÈGE/LYCÉE/UNIV) & PREMIUM
    ========================================================================== */
 (function() {
     const cssPC = document.createElement("style");
@@ -7,48 +7,78 @@
     document.head.appendChild(cssPC);
 })();
 
-// 1. Mémorise le cycle exact (Collège vs Lycée) lors du clic sur les boutons d'inscription Prof
+// 1. Capture le cycle exact (Collège, Lycée, Technique, Université) au clic sur l'écran de choix Prof
 document.addEventListener("click", function(e) {
-    const el = e.target.closest("button, a, div");
+    const el = e.target.closest("button, a, div[onclick]");
     if (!el) return;
+    const oncl = (el.getAttribute("onclick") || "").toLowerCase();
     const txt = (el.textContent || "").toLowerCase();
-    if (txt.includes("collège") && !txt.includes("lycée")) {
-        profDraft.enseignementExact = "Enseignement Général • Collège";
-        localStorage.setItem("edusavoir_cycle_temp", "Enseignement Général • Collège");
-    } else if (txt.includes("lycée") && !txt.includes("collège")) {
-        profDraft.enseignementExact = "Enseignement Général • Lycée";
-        localStorage.setItem("edusavoir_cycle_temp", "Enseignement Général • Lycée");
+    if (!oncl.includes("preparerinscriptionprof") && !oncl.includes("prof")) return;
+
+    if (txt.includes("collège") || txt.includes("college")) {
+        localStorage.setItem("edusavoir_cycle_exact", "Enseignement Général • Collège");
+    } else if (txt.includes("lycée") || txt.includes("lycee")) {
+        localStorage.setItem("edusavoir_cycle_exact", "Enseignement Général • Lycée");
+    } else if (txt.includes("technique")) {
+        localStorage.setItem("edusavoir_cycle_exact", "Enseignement Technique");
+    } else if (txt.includes("universit") || txt.includes("supérieur")) {
+        localStorage.setItem("edusavoir_cycle_exact", "Enseignement Universitaire");
+    } else if (txt.includes("coach") || txt.includes("social")) {
+        localStorage.setItem("edusavoir_cycle_exact", "Formation & Coaching Social");
     }
 }, true);
 
-// 2. Associe toujours l'email exact du professeur à ses cours publiés
-const prevPublierDB = publierCoursDB;
-publierCoursDB = async function(titre, classe, prix, contenu) {
-    const emailProf = (utilisateurActif && utilisateurActif.telephone) ? utilisateurActif.telephone.trim().toLowerCase() : "";
-    const contenuAvecMeta = "<!--PROF_EMAIL:" + emailProf + "-->" + contenu;
-    await prevPublierDB(titre, classe, prix, contenuAvecMeta);
-    if (listeProfs[0] && listeProfs[0].specialite === titre) {
-        listeProfs[0].profEmail = emailProf;
+// 2. Sauvegarde la vraie Biographie + le Cycle exact dans Supabase lors de l'inscription Prof
+const origEtapeProfBio = afficherEtapeProf;
+afficherEtapeProf = function(etape, zone) {
+    if (etape === 3) {
+        const bioEl = document.getElementById("pBio");
+        if (bioEl && bioEl.value.trim()) {
+            profDraft.vraieBio = bioEl.value.trim();
+        }
     }
+    if (etape === 5) {
+        const cycleMem = localStorage.getItem("edusavoir_cycle_exact") || "Enseignement Général";
+        const vraieBio = profDraft.vraieBio || profDraft.bio || "Enseignant certifié EduSavoir CI.";
+        profDraft.bio = "[CYCLE:" + cycleMem + "] " + vraieBio;
+    }
+    origEtapeProfBio(etape, zone);
 };
 
-function extraireEmailProfDepuisCours(profObj) {
-    if (profObj && profObj.profEmail) return profObj.profEmail;
-    const res = (profObj && profObj.resume) ? profObj.resume : "";
-    const m = res.match(/<!--PROF_EMAIL:([^>]+)-->/);
-    if (m && m[1]) return m[1].trim().toLowerCase();
-    return "";
+function lireCycleProfesseur(u) {
+    const bio = (u && u.bio) ? u.bio : "";
+    const m = bio.match(/\[CYCLE:([^\]]+)\]/);
+    if (m && m[1]) return m[1];
+    return localStorage.getItem("edusavoir_cycle_exact") || "Enseignement Général";
 }
 
-// 3. Fiche Profil Enseignant complète avant paiement (Bio, Note 5★, Avis, Badge Premium, Signaler)
-ouvrirEspaceCoursPrive = function(prof) {
+function lireBioPropreProfesseur(bioBrute) {
+    if (!bioBrute) return "Enseignant certifié EduSavoir CI.";
+    const propre = bioBrute.replace(/\[CYCLE:[^\]]+\]\s*/g, "").trim();
+    return propre || "Enseignant certifié EduSavoir CI.";
+}
+
+// 3. Fiche Profil Enseignant avant paiement : charge la vraie Bio depuis Supabase + Badge Premium uniquement si note >= 4.9 et >= 3 avis
+ouvrirEspaceCoursPrive = async function(prof) {
     const emailProf = extraireEmailProfDepuisCours(prof);
-    const estPremium = (prof.tarif || 0) >= 1500 || parseFloat(prof.note || "4.9") >= 4.9;
+    let vraieBio = lireBioPropreProfesseur(prof.bio);
+    let nbVentes = 0;
+
+    if (emailProf) {
+        try {
+            const res = await fetch(SB_URL + "/rest/v1/utilisateurs?telephone=ilike." + encodeURIComponent(emailProf) + "&select=bio,solde", {
+                headers: { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY }
+            });
+            const rows = await res.json();
+            if (rows && rows[0]) {
+                if (rows[0].bio) vraieBio = lireBioPropreProfesseur(rows[0].bio);
+                nbVentes = Math.floor((rows[0].solde || 0) / 800);
+            }
+        } catch (e) {}
+    }
+
     const avisSauves = JSON.parse(localStorage.getItem("edusavoir_avis_" + (prof.nom || "")) || "[]");
-    const listeAvis = avisSauves.length > 0 ? avisSauves : [
-        { auteur: "Kouamé A. (Élève)", note: 5, texte: "Explications très claires, j'ai beaucoup progressé." },
-        { auteur: "Fatou D. (Parent)", note: 5, texte: "Professeur sérieux, ponctuel et pédagogue." }
-    ];
+    const estPremium = avisSauves.length >= 3 && parseFloat(prof.note || "0") >= 4.9;
 
     let mod = document.getElementById("modalFicheProfComplete");
     if (!mod) { mod = creerEl("div", { id: "modalFicheProfComplete", className: "modal" }); document.body.appendChild(mod); }
@@ -68,29 +98,29 @@ ouvrirEspaceCoursPrive = function(prof) {
     }
     info.appendChild(ligneNom);
     info.appendChild(creerEl("div", { textContent: prof.specialite + " • " + prof.classe }, "font-size:12.5px;color:#4f46e5;font-weight:700;"));
-    info.appendChild(creerEl("div", { textContent: "Note : " + (prof.note || "4.9") + "/5 ★ • " + (prof.enLigne ? "En ligne" : "Hors ligne") }, "font-size:11.5px;color:#059669;font-weight:700;margin-top:2px;"));
+    info.appendChild(creerEl("div", { textContent: "Note : " + (prof.note || "5.0") + "/5 ★ • " + (prof.enLigne ? "En ligne" : "Hors ligne") }, "font-size:11.5px;color:#059669;font-weight:700;margin-top:2px;"));
     head.appendChild(info);
     box.appendChild(head);
 
-    // Biographie du professeur
     const bioBox = creerEl("div", {}, "background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;margin-bottom:12px;");
-    bioBox.appendChild(creerEl("div", { textContent: "Présentation de l'enseignant" }, "font-size:11px;font-weight:800;color:#64748b;margin-bottom:4px;"));
-    const bioPropre = (prof.bio || "Enseignant certifié EduSavoir CI.").replace(/\[CYCLE:[^\]]+\]\s*/g, "");
-    bioBox.appendChild(creerEl("p", { textContent: bioPropre }, "font-size:12.5px;color:#1e293b;margin:0;line-height:1.5;"));
+    bioBox.appendChild(creerEl("div", { textContent: "Biographie de l'enseignant" }, "font-size:11px;font-weight:800;color:#64748b;margin-bottom:4px;"));
+    bioBox.appendChild(creerEl("p", { textContent: vraieBio }, "font-size:12.5px;color:#1e293b;margin:0;line-height:1.5;"));
     box.appendChild(bioBox);
 
-    // Avis des élèves
     const avisBox = creerEl("div", {}, "margin-bottom:14px;");
-    avisBox.appendChild(creerEl("div", { textContent: "Avis des élèves (" + listeAvis.length + ")" }, "font-size:11.5px;font-weight:800;color:#0f172a;margin-bottom:6px;"));
-    listeAvis.slice(0, 2).forEach(function(a) {
-        const item = creerEl("div", {}, "background:#fff;border:1px solid #f1f5f9;border-radius:10px;padding:8px 10px;margin-bottom:6px;font-size:12px;");
-        item.appendChild(creerEl("div", { textContent: a.auteur + " • " + a.note + "/5 ★" }, "font-weight:700;color:#d97706;margin-bottom:2px;"));
-        item.appendChild(creerEl("div", { textContent: a.texte }, "color:#475569;"));
-        avisBox.appendChild(item);
-    });
+    avisBox.appendChild(creerEl("div", { textContent: "Avis des élèves (" + avisSauves.length + ")" }, "font-size:11.5px;font-weight:800;color:#0f172a;margin-bottom:6px;"));
+    if (avisSauves.length === 0) {
+        avisBox.appendChild(creerEl("div", { textContent: "Aucun avis laissé pour le moment. Soyez le premier à noter ce cours !" }, "font-size:12px;color:#64748b;font-style:italic;"));
+    } else {
+        avisSauves.slice(0, 3).forEach(function(a) {
+            const item = creerEl("div", {}, "background:#fff;border:1px solid #f1f5f9;border-radius:10px;padding:8px 10px;margin-bottom:6px;font-size:12px;");
+            item.appendChild(creerEl("div", { textContent: a.auteur + " • " + a.note + "/5 ★" }, "font-weight:700;color:#d97706;margin-bottom:2px;"));
+            item.appendChild(creerEl("div", { textContent: a.texte }, "color:#475569;"));
+            avisBox.appendChild(item);
+        });
+    }
     box.appendChild(avisBox);
 
-    // Bouton Accéder au cours
     box.appendChild(creerEl("button", {
         type: "button", className: "btn btn-primary", textContent: "Accéder au cours (" + prof.tarif + " FCFA)",
         onclick: function() {
@@ -100,7 +130,6 @@ ouvrirEspaceCoursPrive = function(prof) {
         }
     }, "width:100%;padding:12px;margin-bottom:8px;"));
 
-    // Bouton Signaler ce professeur (envoie directement dans le Tableau de Bord PDG)
     const rowBas = creerEl("div", {}, "display:flex;justify-content:space-between;align-items:center;gap:8px;");
     rowBas.appendChild(creerEl("button", {
         type: "button", textContent: "Signaler ce professeur",
@@ -123,117 +152,113 @@ ouvrirEspaceCoursPrive = function(prof) {
     mod.appendChild(box);
     mod.classList.add("active");
 };
+
 /* ==========================================================================
-   CORE-PRO.JS (2/2) — PAIEMENTS +80%, APPELS/MESSAGES EMAIL & SUPPRESSION COURS
+   CORE-PRO.JS (2/2) — FILTRE STRICT CLASSE, BOUTON SUPPRIMER & IA SOREN
    ========================================================================== */
-// 1. Crédit réel (+80%) par email exact du professeur dans Supabase
-const prevLectureEmailPay = lancerLectureCoursPrive;
-lancerLectureCoursPrive = function(prof) {
-    const soldeAvant = soldeEleve;
-    prevLectureEmailPay(prof);
-    const emailProf = extraireEmailProfDepuisCours(prof);
+function extraireEmailProfDepuisCours(profObj) {
+    if (profObj && profObj.profEmail) return profObj.profEmail;
+    const res = (profObj && profObj.resume) ? profObj.resume : "";
+    const m = res.match(/<!--PROF_EMAIL:([^>]+)-->/);
+    if (m && m[1]) return m[1].trim().toLowerCase();
+    return "";
+}
 
-    if (soldeEleve < soldeAvant && emailProf) {
-        const gainNet = Math.round(prof.tarif * 0.80);
-        fetch(SB_URL + "/rest/v1/utilisateurs?telephone=ilike." + encodeURIComponent(emailProf) + "&select=*", {
-            headers: { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY }
-        }).then(function(r) { return r.json(); }).then(function(rows) {
-            if (rows && rows[0]) {
-                const nvSolde = (rows[0].solde || 0) + gainNet;
-                fetch(SB_URL + "/rest/v1/utilisateurs?telephone=ilike." + encodeURIComponent(emailProf), {
-                    method: "PATCH",
-                    headers: { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json" },
-                    body: JSON.stringify({ solde: nvSolde })
-                });
-            }
-        }).catch(function() {});
+// 1. Filtrage strict des classes dans "Ajouter un Cours" selon le cycle exact du Professeur
+ouvrirChoixPublicationCours = function() {
+    let sec = document.getElementById("ecranNouveauCoursPro");
+    if (!sec) { sec = creerEl("section", { id: "ecranNouveauCoursPro", className: "screen" }); document.body.appendChild(sec); }
+    sec.innerHTML = "";
+    sec.style.cssText = "position:fixed;inset:0;width:100vw;height:100dvh;background:#f8fafc;z-index:99995;padding:16px 18px;box-sizing:border-box;overflow-y:auto;display:flex;flex-direction:column;";
+
+    const top = creerEl("div", {}, "display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;");
+    top.appendChild(creerEl("button", { type: "button", className: "btn btn-outline", textContent: "← Retour", onclick: function() { sec.style.display = "none"; allerEcran("ecranDashboardProf"); } }, "padding:7px 14px;font-size:12px;"));
+    const lg = creerEl("div"); lg.innerHTML = LOGO_ACADEMIQUE;
+    top.appendChild(lg);
+    sec.appendChild(top);
+
+    sec.appendChild(creerEl("h2", { textContent: "Créer & Publier un Cours" }, "margin:0 0 6px 0;font-size:19px;color:#0f172a;"));
+    const u = utilisateurActif || {};
+    const cycle = lireCycleProfesseur(u).toLowerCase();
+
+    const formCard = creerEl("div", { className: "niche-card" }, "padding:16px;display:flex;flex-direction:column;gap:12px;");
+    const inpTitre = creerEl("input", { type: "text", placeholder: "Titre du cours" }, "padding:12px;border-radius:10px;border:1.5px solid #cbd5e1;");
+    const selClasse = creerEl("select", {}, "padding:12px;border-radius:10px;border:1.5px solid #cbd5e1;background:#fff;");
+
+    let optionsClasses = ["2nde A", "2nde C", "1ère A", "1ère C", "1ère D", "Terminale A", "Terminale C", "Terminale D", "Tout le Lycée"];
+    if (cycle.includes("collège") || cycle.includes("college")) {
+        optionsClasses = ["6ème", "5ème", "4ème", "3ème", "Tout le Collège"];
+    } else if (cycle.includes("universit")) {
+        optionsClasses = ["BTS 1", "BTS 2", "Licence 1", "Licence 2", "Licence 3", "Master"];
+    } else if (cycle.includes("technique")) {
+        optionsClasses = ["Technique G1/G2", "Technique F1/F2/F3", "Brevet de Technicien (BT)"];
+    } else if (cycle.includes("coach") || u.role === "prof_social") {
+        optionsClasses = ["Formation & Coaching (Tout public)"];
     }
 
-    // Rebranche Chat et Appel Vidéo sur l'email exact du professeur
-    const sec = document.getElementById("ecranCoursPriveDetail");
-    if (!sec || !emailProf) return;
-    const dock = sec.querySelector("div[style*='bottom: 24px'], div[style*='bottom:24px']");
-    if (!dock) return;
+    optionsClasses.forEach(function(cl) {
+        selClasse.appendChild(creerEl("option", { value: cl, textContent: "Classe ciblée : " + cl }));
+    });
 
-    if (dock.children[0]) {
-        dock.children[0].onclick = function() {
-            ouvrirChatDirect(emailProf, "ecranCoursPriveDetail");
+    const inpPrix = creerEl("input", { type: "number", placeholder: "Tarif en FCFA", value: "1000" }, "padding:12px;border-radius:10px;border:1.5px solid #cbd5e1;");
+    formCard.appendChild(inpTitre); formCard.appendChild(selClasse); formCard.appendChild(inpPrix);
+
+    const rowOpt = creerEl("div", {}, "display:flex;justify-content:space-around;align-items:center;padding:14px 4px;border-top:1px solid #e2e8f0;margin-top:4px;gap:10px;");
+    function creerRadioLien(label, fn) {
+        const a = creerEl("a", { href: "#", onclick: function(e) { e.preventDefault(); r.style.background = "#4f46e5"; setTimeout(fn, 100); } }, "display:inline-flex;align-items:center;gap:8px;color:#0f172a;font-weight:800;font-size:13.5px;text-decoration:underline;");
+        const r = creerEl("span", {}, "width:15px;height:15px;border-radius:50%;border:2px solid #4f46e5;display:inline-block;");
+        a.appendChild(r); a.appendChild(document.createTextNode(label));
+        return a;
+    }
+
+    const filePdf = creerEl("input", { type: "file", accept: "application/pdf,.pdf" }, "display:none;");
+    filePdf.onchange = function() {
+        const f = filePdf.files && filePdf.files.item(0);
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = async function(ev) {
+            const titreCours = inpTitre.value.trim() || f.name.replace(/\.pdf$/i, "");
+            const htmlPdf = '<div style="margin-bottom:10px;font-weight:700;color:#4f46e5;">Document PDF : ' + esc(f.name) + '</div><iframe src="' + ev.target.result + '" style="width:100%;height:72vh;border:1px solid #cbd5e1;border-radius:12px;"></iframe>';
+            sec.style.display = "none";
+            await publierCoursDB(titreCours, selClasse.value, parseInt(inpPrix.value || "1000", 10), htmlPdf);
+            allerEcran("ecranDashboardProf");
         };
-    }
-    if (dock.children[1]) {
-        dock.children[1].onclick = async function() {
-            if (!prof.enLigne) return afficherMessagePro("Professeur hors ligne", prof.nom + " est actuellement hors ligne.", "info");
-            const moi = nomUserCourant || "Élève";
-            try {
-                await insererSupabase("messages", {
-                    salle: "appel_direct",
-                    expediteur: moi,
-                    destinataire: emailProf,
-                    contenu: "__APPEL_VIDEO__:" + moi
-                });
-            } catch (e) {}
-            ouvrirSalleLivePro("Appel Privé : " + prof.specialite, prof.nom, prof.tarif, 2, false);
-        };
-    }
+        reader.readAsDataURL(f);
+    };
+    formCard.appendChild(filePdf);
+
+    rowOpt.appendChild(creerRadioLien("Rédiger le cours", function() {
+        sec.style.display = "none";
+        ouvrirFeuilleBlocNotes(inpTitre.value.trim() || "Cours Officiel", selClasse.value, parseInt(inpPrix.value || "1000", 10));
+    }));
+    rowOpt.appendChild(creerRadioLien("Publier par PDF", function() { filePdf.click(); }));
+    formCard.appendChild(rowOpt);
+    sec.appendChild(formCard);
+
+    sec.style.display = "flex";
+    sec.classList.add("active");
 };
 
-// 2. Écoute en temps réel par email exact (en plus du nom) pour recevoir messages & appels entrants
-(function ecouteEmailProfesseur() {
-    let dernierIdEmail = 0;
-    setInterval(async function() {
-        if (!utilisateurActif || !utilisateurActif.telephone) return;
-        const monEmail = utilisateurActif.telephone.trim().toLowerCase();
-        try {
-            const res = await fetch(SB_URL + "/rest/v1/messages?destinataire=ilike." + encodeURIComponent(monEmail) + "&select=*&order=id.desc&limit=3", {
-                headers: { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY }
-            });
-            if (!res.ok) return;
-            const rows = await res.json();
-            if (!Array.isArray(rows) || rows.length === 0) return;
-            const d = rows[0];
-            if (d.id && d.id > dernierIdEmail) {
-                dernierIdEmail = d.id;
-                const txt = d.contenu || "";
-                const exp = d.expediteur || "Un élève";
-                if (txt.indexOf("__APPEL_VIDEO__:") === 0) {
-                    afficherAppelEntrant(exp);
-                } else {
-                    afficherMessagePro("Message reçu de " + exp, txt + "\n\nTouchez OK pour lui répondre.", "info");
-                    const okBtn = document.querySelector("#modalMessagePro button");
-                    if (okBtn) {
-                        okBtn.onclick = function() {
-                            fermerModal("modalMessagePro");
-                            ouvrirChatDirect(exp, "ecranDashboardProf");
-                        };
-                    }
-                }
-            }
-        } catch (e) {}
-    }, 3000);
-})();
-
-// 3. Ajoute le bouton "Supprimer" à côté de "Modifier" sur chaque cours publié dans le Dashboard Prof
-const prevDashSuppr = construireDashboardProfComplet;
+// 2. Tableau de bord Professeur : affiche le cycle exact + bouton Supprimer à côté de Modifier
+const origDashCycle = construireDashboardProfComplet;
 construireDashboardProfComplet = function(u) {
-    const cycleMem = localStorage.getItem("edusavoir_cycle_temp");
-    if (cycleMem && (!u.bio || !u.bio.includes("[CYCLE:"))) {
-        u.bio = "[CYCLE:" + cycleMem + "] " + (u.bio || "");
-    }
-    prevDashSuppr(u);
-
+    origDashCycle(u);
     const dash = document.getElementById("ecranDashboardProf");
     if (!dash) return;
+    const cycleExact = lireCycleProfesseur(u);
+
+    dash.querySelectorAll("div").forEach(function(row) {
+        if (row.firstElementChild && row.firstElementChild.textContent === "Type d'enseignement" && row.lastElementChild) {
+            row.lastElementChild.textContent = cycleExact;
+        }
+    });
+
     const mesCours = listeProfs.filter(function(p) { return !nomUserCourant || p.nom === nomUserCourant; });
-
     dash.querySelectorAll("button").forEach(function(btnMod, idx) {
-        if (btnMod.textContent === "Modifier" && mesCours[idx]) {
+        if (btnMod.textContent === "Modifier" && mesCours[idx] && !btnMod.parentElement.querySelector(".btn-del-cours")) {
             const coursCible = mesCours[idx];
-            const wrapBtns = creerEl("div", {}, "display:flex;gap:6px;flex-shrink:0;");
-            btnMod.parentNode.insertBefore(wrapBtns, btnMod);
-            wrapBtns.appendChild(btnMod);
-
             const btnDel = creerEl("button", {
-                type: "button", textContent: "Supprimer",
+                type: "button", className: "btn-del-cours", textContent: "Supprimer",
                 onclick: async function() {
                     const pos = listeProfs.indexOf(coursCible);
                     if (pos !== -1) listeProfs.splice(pos, 1);
@@ -246,32 +271,32 @@ construireDashboardProfComplet = function(u) {
                         } catch (e) {}
                     }
                     construireDashboardProfComplet(u);
-                    afficherMessagePro("Cours supprimé", "Le cours « " + coursCible.specialite + " » a bien été supprimé.", "info");
+                    afficherMessagePro("Cours supprimé", "Le cours « " + coursCible.specialite + " » a été supprimé.", "info");
                 }
-            }, "background:#fee2e2;color:#dc2626;border:none;padding:5px 10px;border-radius:8px;font-size:11.5px;font-weight:700;cursor:pointer;");
-            wrapBtns.appendChild(btnDel);
+            }, "margin-left:6px;background:#fee2e2;color:#dc2626;border:none;padding:5px 10px;border-radius:8px;font-size:11.5px;font-weight:700;cursor:pointer;");
+            btnMod.parentNode.appendChild(btnDel);
         }
     });
 };
 
-// 4. Synchronise le solde réel depuis Supabase dès l'ouverture du Tableau de Bord Prof
-const prevOuvrirSessSyncSolde = ouvrirSessionExacte;
-ouvrirSessionExacte = function(u) {
-    prevOuvrirSessSyncSolde(u);
-    if (u && u.telephone) {
-        fetch(SB_URL + "/rest/v1/utilisateurs?telephone=ilike." + encodeURIComponent(u.telephone.trim()) + "&select=*", {
-            headers: { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY }
-        }).then(function(r) { return r.json(); }).then(function(rows) {
-            if (rows && rows[0] && typeof rows[0].solde === "number") {
-                if (u.role === "eleve") {
-                    soldeEleve = rows[0].solde;
-                    mettreAJourBarreHaut(nomUserCourant, u.classe_filiere || "", soldeEleve, false);
-                } else if (u.role !== "admin") {
-                    soldeProf = rows[0].solde;
-                    mettreAJourBarreHaut(nomUserCourant, "Espace Prof", soldeProf, true);
-                    construireDashboardProfComplet(rows[0]);
-                }
+// 3. Garantit la présence du bouton IA "Soren" dans la barre d'outils de l'éditeur de cours
+const origBlocNotesSoren = ouvrirFeuilleBlocNotes;
+ouvrirFeuilleBlocNotes = function(titre, classe, prix, contenuExistant) {
+    origBlocNotesSoren(titre, classe, prix, contenuExistant);
+    const ed = document.getElementById("editeurDocumentOfficiel");
+    if (!ed) return;
+    const barOutils = ed.children[1];
+    const zoneRiche = ed.querySelector("div[contenteditable='true']");
+    if (barOutils && zoneRiche && !barOutils.querySelector(".btn-soren-toolbar")) {
+        const btnSoren = creerEl("button", {
+            type: "button", className: "btn-soren-toolbar", textContent: "IA Soren",
+            onclick: async function() {
+                const q = prompt("Posez votre question ou demande de cours/schéma à Soren :");
+                if (!q || !q.trim()) return;
+                const rep = await interrogerVraieIA(q.trim(), "Tu es Soren, l'assistant pédagogique d'EduSavoir CI. Rédige une réponse complète et structurée pour le cours '" + titre + "' (" + classe + ").");
+                zoneRiche.innerHTML += "<br><div>" + rep.replace(/\n/g, "<br>") + "</div><br>";
             }
-        }).catch(function() {});
+        }, "background:#0f172a;color:#facc15;border:none;border-radius:7px;padding:5px 10px;font-size:12px;font-weight:800;cursor:pointer;");
+        barOutils.appendChild(btnSoren);
     }
 };
