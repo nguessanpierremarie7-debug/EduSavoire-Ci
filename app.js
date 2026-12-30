@@ -4868,3 +4868,160 @@ construireDashboardPDGComplet = async function(u) {
 };
 
 if (utilisateurActif) chargerPlateformeOfficielle(ongletActifOfficiel);
+
+
+/* ==========================================================================
+   CORRECTIF FINAL UNIFIÉ : QUOTA STORAGE, ONGLETS PROPRES & NICHES GRAPHIQUES
+   ========================================================================== */
+function sauvegarderSessionLegere(userObj) {
+    if (!userObj) return;
+    const copieLegere = Object.assign({}, userObj);
+    delete copieLegere.photo_url;
+    try {
+        localStorage.setItem("edusavoir_session", JSON.stringify(copieLegere));
+    } catch (e) {
+        localStorage.clear();
+        try { localStorage.setItem("edusavoir_session", JSON.stringify(copieLegere)); } catch (err) {}
+    }
+}
+
+// 1. Connexion sans jamais bloquer sur "The quota has been exceeded"
+connexionRapide = async function() {
+    const emailEl = document.getElementById("loginUser");
+    const email = emailEl ? emailEl.value.trim().toLowerCase() : "";
+    if (!email || !email.includes("@")) return afficherMessagePro("Email requis", "Saisissez votre adresse Email.", "erreur");
+
+    if (email === "nguessanpierremarie7@gmail.com") {
+        const pdg = { role: "admin", nom: "N'Guessan", prenom: "Pierre-Marie", telephone: email, classe_filiere: "Direction Générale", ville: "Abidjan", pays: "Côte d'Ivoire", solde: 0, statut: "actif" };
+        sauvegarderSessionLegere(pdg);
+        fermerModal("modalConnexion");
+        ouvrirSessionExacte(pdg);
+        return;
+    }
+
+    try {
+        const res = await fetch(SB_URL + "/rest/v1/utilisateurs?telephone=ilike." + encodeURIComponent(email) + "&select=*", {
+            headers: { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY }
+        });
+        if (!res.ok) throw new Error("Serveur momentanément indisponible (" + res.status + ").");
+        const rows = await res.json();
+        const u = rows && rows[0];
+        if (!u) throw new Error("Aucun compte trouvé avec l'adresse " + email + ".");
+        if (u.statut === "banni") throw new Error("Ce compte a été suspendu par la Direction Générale.");
+        sauvegarderSessionLegere(u);
+        fermerModal("modalConnexion");
+        ouvrirSessionExacte(u);
+    } catch (e) {
+        afficherMessagePro("Erreur de connexion", e.message, "erreur");
+    }
+};
+
+// 2. Vitrine Officielle : supprime l'ancien onglet entouré en noir, évite toute superposition et restaure le graphisme
+chargerPlateformeOfficielle = function(filtreMode) {
+    const off = document.getElementById("ecranOfficiel");
+    if (!off) return;
+    if (filtreMode) ongletActifOfficiel = filtreMode;
+
+    // Vide complètement les anciens onglets HTML d'origine de #ecranOfficiel
+    off.innerHTML = "";
+    const zone = creerEl("div", { id: "vitrineOfficiellePro" }, "padding:12px;");
+    off.appendChild(zone);
+
+    const u = utilisateurActif || {};
+    const estEleve = u.role === "eleve";
+    const maClasse = u.classe_filiere || "";
+
+    // ONGLET SERVICES (barre du bas) -> Uniquement Coachs en Live | Coachs en Privé
+    if (ongletActifOfficiel === "services_coachs") {
+        const tabsS = creerEl("div", {}, "display:grid;grid-template-columns:1fr 1fr;gap:8px;background:#f1f5f9;padding:5px;border-radius:14px;margin-bottom:14px;");
+        tabsS.appendChild(creerEl("button", {
+            type: "button", textContent: "Coachs en Live",
+            onclick: function() { sousOngletServiceCoach = "coach_live"; chargerPlateformeOfficielle("services_coachs"); }
+        }, "padding:10px;border-radius:10px;border:none;font-weight:800;font-size:12.5px;background:" + (sousOngletServiceCoach === "coach_live" ? "#d97706" : "transparent") + ";color:" + (sousOngletServiceCoach === "coach_live" ? "#fff" : "#475569") + ";"));
+
+        tabsS.appendChild(creerEl("button", {
+            type: "button", textContent: "Coachs en Privé",
+            onclick: function() { sousOngletServiceCoach = "coach_prive"; chargerPlateformeOfficielle("services_coachs"); }
+        }, "padding:10px;border-radius:10px;border:none;font-weight:800;font-size:12.5px;background:" + (sousOngletServiceCoach === "coach_prive" ? "#d97706" : "transparent") + ";color:" + (sousOngletServiceCoach === "coach_prive" ? "#fff" : "#475569") + ";"));
+        zone.appendChild(tabsS);
+
+        const grilleS = creerEl("div", {}, "display:grid;grid-template-columns:repeat(2,1fr);gap:10px;");
+        if (sousOngletServiceCoach === "coach_live") {
+            listeLives.filter(function(l) { return l.categorie === "social"; }).forEach(function(l) {
+                const c = creerEl("div", { className: "niche-card" }, "padding:10px;");
+                const scr = creerEl("div", { onclick: function() { ouvrirApercuGrand15s(l); } }, "position:relative;height:105px;background:linear-gradient(145deg,#78350f,#d97706);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;margin-bottom:8px;cursor:pointer;");
+                scr.innerHTML = '<span style="position:absolute;top:6px;left:6px;font-size:9.5px;font-weight:900;">● DIRECT</span><span style="width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,0.22);display:flex;align-items:center;justify-content:center;">' + SVG_ICONS.play + '</span><span style="font-size:10px;font-weight:700;margin-top:4px;">Aperçu 15s</span>';
+                c.appendChild(scr);
+                c.appendChild(creerEl("div", { textContent: l.titre }, "font-weight:800;font-size:12.5px;margin-bottom:2px;"));
+                c.appendChild(creerEl("div", { textContent: l.prof }, "font-size:11px;color:#64748b;margin-bottom:6px;"));
+                const bas = creerEl("div", {}, "display:flex;justify-content:space-between;align-items:center;border-top:1px solid #f1f5f9;padding-top:6px;");
+                bas.appendChild(creerEl("strong", { textContent: l.prix + " F" }, "font-size:12px;color:#d97706;"));
+                bas.appendChild(creerEl("button", { type: "button", className: "btn btn-primary", textContent: "Entrer", onclick: function() { payerEtOuvrirSeance(l.titre, l.prof, l.prix, l.vues, true); } }, "padding:5px 10px;font-size:11px;"));
+                c.appendChild(bas); grilleS.appendChild(c);
+            });
+        } else {
+            listeProfs.filter(function(p) { return p.categorie === "social"; }).forEach(function(p) {
+                const c = creerEl("div", { className: "niche-card" }, "padding:10px;");
+                const ban = creerEl("div", {}, "height:48px;background:linear-gradient(135deg,#78350f,#d97706);border-radius:10px;margin-bottom:8px;padding:6px 10px;display:flex;align-items:center;justify-content:space-between;color:#fff;");
+                ban.innerHTML = '<span style="font-size:10px;font-weight:800;">Coaching</span>' + SVG_ICONS.star;
+                c.appendChild(ban);
+                c.appendChild(creerEl("div", { textContent: p.nom + " • " + (p.enLigne ? "En ligne" : "Hors ligne") }, "font-weight:800;font-size:12px;color:" + (p.enLigne ? "#059669" : "#64748b") + ";margin-bottom:4px;"));
+                c.appendChild(creerEl("div", { textContent: p.specialite }, "font-weight:700;font-size:12px;margin-bottom:6px;"));
+                const bas = creerEl("div", {}, "display:flex;justify-content:space-between;align-items:center;border-top:1px solid #f1f5f9;padding-top:6px;");
+                bas.appendChild(creerEl("strong", { textContent: p.tarif + " F" }, "font-size:12px;"));
+                bas.appendChild(creerEl("button", { type: "button", className: "btn btn-outline", textContent: "Ouvrir", onclick: function() { ouvrirEspaceCoursPrive(p); } }, "padding:5px 10px;font-size:11px;"));
+                c.appendChild(bas); grilleS.appendChild(c);
+            });
+        }
+        zone.appendChild(grilleS);
+        return;
+    }
+
+    // ONGLET ACCUEIL & COURS -> Profs en Live | Profs en Privé (filtrés par classe)
+    if (ongletActifOfficiel === "lives" || ongletActifOfficiel === "profs") {
+        const tabs = creerEl("div", {}, "display:grid;grid-template-columns:1fr 1fr;gap:8px;background:#f1f5f9;padding:5px;border-radius:14px;margin-bottom:14px;");
+        tabs.appendChild(creerEl("button", { type: "button", textContent: "Profs en Live", onclick: function() { chargerPlateformeOfficielle("lives"); } }, "padding:10px;border-radius:10px;border:none;font-weight:800;font-size:12.5px;background:" + (ongletActifOfficiel === "lives" ? "#4f46e5" : "transparent") + ";color:" + (ongletActifOfficiel === "lives" ? "#fff" : "#475569") + ";"));
+        tabs.appendChild(creerEl("button", { type: "button", textContent: "Profs en Privé", onclick: function() { chargerPlateformeOfficielle("profs"); } }, "padding:10px;border-radius:10px;border:none;font-weight:800;font-size:12.5px;background:" + (ongletActifOfficiel === "profs" ? "#4f46e5" : "transparent") + ";color:" + (ongletActifOfficiel === "profs" ? "#fff" : "#475569") + ";"));
+        zone.appendChild(tabs);
+    }
+
+    const grille = creerEl("div", {}, "display:grid;grid-template-columns:repeat(2,1fr);gap:10px;");
+    if (ongletActifOfficiel === "lives") {
+        listeLives.filter(function(l) {
+            if (l.categorie === "social") return false;
+            return !estEleve || coursCorrespondAClasseEleve(l.classe, maClasse);
+        }).forEach(function(l) {
+            const c = creerEl("div", { className: "niche-card" }, "padding:10px;");
+            const scr = creerEl("div", { onclick: function() { ouvrirApercuGrand15s(l); } }, "position:relative;height:105px;background:linear-gradient(145deg,#0f172a,#312e81);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;margin-bottom:8px;cursor:pointer;");
+            scr.innerHTML = '<span style="position:absolute;top:6px;left:6px;font-size:9.5px;font-weight:900;color:#facc15;">● DIRECT</span><span style="position:absolute;top:6px;right:6px;background:rgba(0,0,0,0.5);font-size:9.5px;padding:2px 6px;border-radius:999px;">' + l.vues + '</span><span style="width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;">' + SVG_ICONS.play + '</span><span style="font-size:10px;font-weight:700;margin-top:4px;">Aperçu 15s</span>';
+            c.appendChild(scr);
+            c.appendChild(creerEl("div", { textContent: l.titre }, "font-weight:800;font-size:12.5px;margin-bottom:2px;"));
+            c.appendChild(creerEl("div", { textContent: l.prof + " • " + l.classe }, "font-size:11px;color:#64748b;margin-bottom:8px;"));
+            const bas = creerEl("div", {}, "display:flex;justify-content:space-between;align-items:center;border-top:1px solid #f1f5f9;padding-top:6px;");
+            bas.appendChild(creerEl("strong", { textContent: l.prix + " F" }, "font-size:12px;color:#4f46e5;"));
+            bas.appendChild(creerEl("button", { type: "button", className: "btn btn-primary", textContent: "Entrer", onclick: function() { payerEtOuvrirSeance(l.titre, l.prof, l.prix, l.vues, true); } }, "padding:5px 10px;font-size:11px;"));
+            c.appendChild(bas);
+            grille.appendChild(c);
+        });
+    } else {
+        listeProfs.filter(function(p) {
+            if (p.categorie === "social") return false;
+            return !estEleve || coursCorrespondAClasseEleve(p.classe, maClasse);
+        }).forEach(function(p) {
+            const c = creerEl("div", { className: "niche-card" }, "padding:10px;");
+            const ban = creerEl("div", { className: "banniere-cours-pro" }, "height:48px;background:linear-gradient(135deg,#1e1b4b,#4f46e5);border-radius:10px;margin-bottom:8px;padding:6px 10px;display:flex;align-items:center;justify-content:space-between;color:#fff;");
+            ban.innerHTML = '<span style="font-size:10px;font-weight:800;color:#facc15;">' + esc(p.classe) + '</span>' + SVG_ICONS.star;
+            c.appendChild(ban);
+            c.appendChild(creerEl("div", { textContent: p.nom + " • " + (p.enLigne ? "En ligne" : "Hors ligne") }, "font-weight:800;font-size:12px;color:" + (p.enLigne ? "#059669" : "#64748b") + ";margin-bottom:4px;"));
+            c.appendChild(creerEl("div", { textContent: p.specialite }, "font-weight:700;font-size:12px;margin-bottom:6px;"));
+            const bas = creerEl("div", {}, "display:flex;justify-content:space-between;align-items:center;border-top:1px solid #f1f5f9;padding-top:6px;");
+            bas.appendChild(creerEl("strong", { textContent: p.tarif + " F" }, "font-size:12px;"));
+            bas.appendChild(creerEl("button", { type: "button", className: "btn btn-outline", textContent: "Ouvrir", onclick: function() { ouvrirEspaceCoursPrive(p); } }, "padding:5px 10px;font-size:11px;"));
+            c.appendChild(bas);
+            grille.appendChild(c);
+        });
+    }
+    zone.appendChild(grille);
+};
+
+if (utilisateurActif) chargerPlateformeOfficielle(ongletActifOfficiel);
